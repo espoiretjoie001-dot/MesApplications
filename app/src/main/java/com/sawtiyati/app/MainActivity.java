@@ -116,7 +116,63 @@ public class MainActivity extends Activity {
         root.addView(timeText);
 
         LinearLayout row1 = new LinearLayout(this);
-        Button
+                LinearLayout row1 = new LinearLayout(this);
+        Button prevBtn = makeBtn("⏮ السابق");
+        playBtn = makeBtn("▶ تشغيل");
+        Button nextBtn = makeBtn("التالي ⏭");
+        row1.addView(prevBtn);
+        row1.addView(playBtn);
+        row1.addView(nextBtn);
+        root.addView(row1);
+
+        LinearLayout row2 = new LinearLayout(this);
+        repeatBtn = makeBtn("🔁 تكرار");
+        favBtn = makeBtn("☆ مفضلة");
+        speedBtn = makeBtn("1.0x");
+        onlyFavBtn = makeBtn("المفضلة فقط");
+        row2.addView(repeatBtn);
+        row2.addView(favBtn);
+        row2.addView(speedBtn);
+        row2.addView(onlyFavBtn);
+        root.addView(row2);
+
+        setContentView(root);
+
+        playBtn.setOnClickListener(v -> togglePlay());
+        nextBtn.setOnClickListener(v -> nextTrack());
+        prevBtn.setOnClickListener(v -> prevTrack());
+        repeatBtn.setOnClickListener(v -> {
+            repeat = !repeat;
+            repeatBtn.setText(repeat ? "🔁 يعمل" : "🔁 تكرار");
+        });
+        favBtn.setOnClickListener(v -> toggleFav());
+        speedBtn.setOnClickListener(v -> changeSpeed());
+        onlyFavBtn.setOnClickListener(v -> {
+            onlyFav = !onlyFav;
+            onlyFavBtn.setText(onlyFav ? "الكل" : "المفضلة فقط");
+            refreshList();
+        });
+
+        String perm = Build.VERSION.SDK_INT >= 33
+                ? Manifest.permission.READ_MEDIA_AUDIO
+                : Manifest.permission.READ_EXTERNAL_STORAGE;
+        if (checkSelfPermission(perm) == PackageManager.PERMISSION_GRANTED) {
+            loadTracks();
+        } else {
+            requestPermissions(new String[]{perm}, 1);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(code, perms, results);
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            loadTracks();
+        } else {
+            Toast.makeText(this, "نحتاج إذن الصوتيات", Toast.LENGTH_LONG).show();
+        }
+    }
+
                 void loadTracks() {
         all.clear();
         Uri uri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
