@@ -301,14 +301,14 @@ public class MainActivity extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
         box.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        box.setPadding(8, 10, 8, 10);
-        IconView iv = icon(type, 105);
-        iv.setBackground(rounded(card(), 36));
+        box.setPadding(4, 6, 4, 6);
+        IconView iv = icon(type, 76);
+        iv.setBackground(rounded(card(), 28));
         box.addView(iv);
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextColor(fg());
-        tv.setTextSize(12);
+        tv.setTextSize(10);
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
         box.addView(tv);
