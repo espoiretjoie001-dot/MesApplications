@@ -654,6 +654,45 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }).setNegativeButton(t(8), null).show();
     }
+    void longMenu(final int idx) {
+    String[] o = {"إضافة إلى قائمة", "إزالة من القائمة فقط", "حذف الملف نهائيًا"};
+    new AlertDialog.Builder(this).setTitle(names.get(idx))
+        .setItems(o, (d, w) -> {
+            if (w == 0) addToList(idx);
+            else confirmDelete(idx, w == 2);
+        }).show();
+}
+
+void confirmDelete(final int idx, final boolean file) {
+    new AlertDialog.Builder(this)
+        .setTitle(file ? "حذف الملف نهائيًا؟" : "إزالة من القائمة؟")
+        .setMessage(names.get(idx))
+        .setPositiveButton("حذف", (d, w) -> doDelete(idx, file))
+        .setNegativeButton("إلغاء", null).show();
+}
+
+void doDelete(int idx, boolean file) {
+    Uri u = uris.get(idx);
+    if (file) {
+        try {
+            if (!DocumentsContract.deleteDocument(getContentResolver(), u)) {
+                Toast.makeText(this, "تعذّر حذف الملف", Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذّر حذف الملف", Toast.LENGTH_SHORT).show();
+            return;
+        }
+    }
+    java.util.Set<String> h = new java.util.HashSet<>(
+        prefs.getStringSet("hidden", new java.util.HashSet<>()));
+    h.add(u.toString());
+    prefs.edit().putStringSet("hidden", h).apply();
+    for (int i = allUris.size() - 1; i >= 0; i--) {
+        if (allUris.get(i).equals(u)) { allUris.remove(i); allNames.remove(i); }
+    }
+    filter("");
+}
     void addToList(int idx) {
         try {
             JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
