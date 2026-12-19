@@ -209,7 +209,7 @@ bass.setStrength((short)(bass.getRoundedStrength()>0?0:600));}catch(Exception e)
 void showEq(){try{if(eq==null){eq=new Equalizer(0,mp.getAudioSessionId());eq.setEnabled(true);}
 String[]presets=new String[eq.getNumberOfPresets()];
 for(short i=0;i<presets.length;i++)presets[i]=eq.getPresetName(i);
-new AlertDialog.Builder(this).setTitle(t(17)).setItems(presets,(d,w)->eq.usePreset(w)).show();
+new AlertDialog.Builder(this).setTitle(t(17)).setItems(presets,(d,w)->eq.usePreset((short)w)).show();
 }catch(Exception e){Toast.makeText(this,t(9),Toast.LENGTH_SHORT).show();}}
 public void onBackPressed(){if(page!=0)showPage(0);else super.onBackPressed();}
 protected void onDestroy(){super.onDestroy();try{mp.release();}catch(Exception e){}}
