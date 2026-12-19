@@ -81,8 +81,14 @@ public class MainActivity extends Activity {
     int lang() { return prefs.getInt("lang", 0); }
     String t(int i) { return L[lang()][i]; }
 
-    String[] themeNames = {"داكن","وردي","أطفال","كلاسيكي","طبيعة",
-                           "ليلي","خشبي","رخامي","جلدي","معدني"};
+    String[][] themeNames = {
+        {"داكن","وردي","أطفال","كلاسيكي","طبيعة","ليلي","خشبي","رخامي","جلدي","معدني"},
+        {"Sombre","Rose","Enfants","Classique","Nature","Nuit","Bois","Marbre","Cuir","Métal"},
+        {"Dark","Pink","Kids","Classic","Nature","Night","Wood","Marble","Leather","Metal"},
+        {"Oscuro","Rosa","Niños","Clásico","Naturaleza","Noche","Madera","Mármol","Cuero","Metal"},
+        {"Ameslus","Aweṛdi","Igerdan","Aklasiki","Tagama","Iḍ","Asɣar","Amarbre","Aglim","Uzzal"}
+    };
+    String themeName(int i) { return themeNames[lang()][i]; }
     String[] themeBg    = {"#0B1220","#FFF5F8","#FFFBEB","#FAF6EE","#F0F7F0",
                            "#150E24","#6B421C","#F4F4F5","#33200F","#5B616B"};
     String[] themeCard  = {"#141E33","#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF",
@@ -1040,10 +1046,10 @@ public class MainActivity extends Activity {
         prow.addView(pPrev); prow.addView(pPlay); prow.addView(pNext);
         preview.addView(prow);
         root.addView(preview);
-        for (int i = 0; i < themeNames.length; i++) {
+        for (int i = 0; i < themeNames[0].length; i++) {
             final int cand = i;
             Button b = new Button(this);
-            b.setText(themeNames[i]
+            b.setText(themeName(i)
                 + (theme() == i ? "   •" : "")
                 + (previewTheme == i ? "   ◉" : ""));
             b.setAllCaps(false);
@@ -1060,7 +1066,7 @@ public class MainActivity extends Activity {
             });
             root.addView(b);
         }
-        Button apply = pillBtn(t(32) + ": " + themeNames[previewTheme]);
+        Button apply = pillBtn(t(32) + ": " + themeName(previewTheme));
         apply.setOnClickListener(v -> {
             prefs.edit().putInt("theme", previewTheme).apply();
             recreate();
@@ -1212,7 +1218,7 @@ public class MainActivity extends Activity {
         t.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(t);
         settingRow(root, t(6), langNames[lang()], v -> show(langView));
-        settingRow(root, t(4), themeNames[theme()], v -> show(themeView));
+        settingRow(root, t(4), themeName(theme()), v -> show(themeView));
         settingRow(root, t(9), prefs.getFloat("speed", 1f) + "x", v -> {
             cycleSpeed(); refreshSettings();
         });
