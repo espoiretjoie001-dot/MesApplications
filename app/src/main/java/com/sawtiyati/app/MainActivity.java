@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     IconView playBtn, playBtn2;
     LinearLayout mainView, settingsView, eqView, themeView, playerView,
                  langView, youtubeView, libraryView;
+    LinearLayout repeatBox, speedBox, sleepBox;
     WebView web;
     DiscView disc;
     SharedPreferences prefs;
@@ -314,6 +315,25 @@ public class MainActivity extends Activity {
         box.setOnClickListener(click);
         return box;
     }
+    void setToolState(LinearLayout box, String text, boolean active) {
+        if (box == null) return;
+        TextView tv = (TextView) box.getChildAt(1);
+        tv.setText(text);
+        tv.setTextColor(active ? accent() : fg());
+        tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+        IconView iv = (IconView) box.getChildAt(0);
+        iv.colorOverride = active ? accent() : 0;
+        iv.invalidate();
+    }
+    void updatePlayerTools() {
+        int repeat = prefs.getInt("repeat", 0);
+        setToolState(repeatBox, t(10) + ": " + t(11 + repeat), repeat != 0);
+        float speed = prefs.getFloat("speed", 1f);
+        setToolState(speedBox, t(9) + ": " + speed + "x", speed != 1f);
+        int sleep = prefs.getInt("sleep", 0);
+        setToolState(sleepBox, sleep == 0 ? t(19).split(" ")[0]
+            : sleep + " " + t(20), sleep != 0);
+    }
 
     class DiscView extends View {
         float angle = 0;
@@ -525,6 +545,7 @@ public class MainActivity extends Activity {
         langView.setVisibility(v == langView ? View.VISIBLE : View.GONE);
         youtubeView.setVisibility(v == youtubeView ? View.VISIBLE : View.GONE);
         libraryView.setVisibility(v == libraryView ? View.VISIBLE : View.GONE);
+        if (v == playerView) updatePlayerTools();
     }
     LinearLayout page() {
         LinearLayout root = new LinearLayout(this);
@@ -903,7 +924,7 @@ public class MainActivity extends Activity {
     void cycleRepeat() {
         int next = (prefs.getInt("repeat", 0) + 1) % 3;
         prefs.edit().putInt("repeat", next).apply();
-        Toast.makeText(this, t(10) + ": " + t(11 + next), Toast.LENGTH_SHORT).show();
+        updatePlayerTools();
     }
     void cycleSpeed() {
         float[] speeds = {0.75f, 1f, 1.25f, 1.5f, 2f};
@@ -912,7 +933,7 @@ public class MainActivity extends Activity {
         float next = speeds[(i + 1) % speeds.length];
         prefs.edit().putFloat("speed", next).apply();
         PlaybackService.applySpeed(this);
-        Toast.makeText(this, t(9) + ": " + next + "x", Toast.LENGTH_SHORT).show();
+        updatePlayerTools();
     }
     void cycleSleep() {
         int[] sleeps = {0, 15, 30, 60};
@@ -921,8 +942,7 @@ public class MainActivity extends Activity {
         int next = sleeps[(i + 1) % sleeps.length];
         prefs.edit().putInt("sleep", next).apply();
         setSleepTimer(next);
-        Toast.makeText(this, t(19) + ": " + (next == 0 ? t(11) : next + " " + t(20)),
-            Toast.LENGTH_SHORT).show();
+        updatePlayerTools();
     }
 
     SeekBar.OnSeekBarChangeListener seekListener() {
@@ -971,10 +991,14 @@ public class MainActivity extends Activity {
         LinearLayout row2 = new LinearLayout(this);
         row2.setGravity(Gravity.CENTER);
         row2.addView(toolItem("sliders", t(3), v -> { initEq(); refreshEq(); show(eqView); }));
-        row2.addView(toolItem("gauge", t(9), v -> cycleSpeed()));
-        row2.addView(toolItem("repeat", t(10), v -> cycleRepeat()));
-        row2.addView(toolItem("moon", t(19).split(" ")[0], v -> cycleSleep()));
+        speedBox = toolItem("gauge", t(9), v -> cycleSpeed());
+        row2.addView(speedBox);
+        repeatBox = toolItem("repeat", t(10), v -> cycleRepeat());
+        row2.addView(repeatBox);
+        sleepBox = toolItem("moon", t(19).split(" ")[0], v -> cycleSleep());
+        row2.addView(sleepBox);
         root.addView(row2);
+        updatePlayerTools();
         playBtn2.setOnClickListener(v -> toggle());
         nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
         prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
