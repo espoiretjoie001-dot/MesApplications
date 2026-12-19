@@ -1064,7 +1064,7 @@ public class MainActivity extends Activity {
         root.addView(mini);
 
         list.setOnItemClickListener((p, v, pos, id) -> { play(pos, 0); show(playerView); });
-        list.setOnItemLongClickListener((p, v, pos, id) -> { addToList(pos); return true; });
+        list.setOnItemLongClickListener((p, v, pos, id) -> { longMenu(pos); return true; });
         playBtn.setOnClickListener(v -> toggle());
         nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
         prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
