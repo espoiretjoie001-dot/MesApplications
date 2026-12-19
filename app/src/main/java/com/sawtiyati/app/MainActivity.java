@@ -568,7 +568,7 @@ public class MainActivity extends Activity {
         go.setLayoutParams(glp);
         row.addView(go);
         root.addView(row);
-        libStatus = label(t(41), 13);
+        libStatus = label(t(40), 13);
         libStatus.setAlpha(0.7f);
         root.addView(libStatus);
         ListView list = new ListView(this);
@@ -620,7 +620,7 @@ public class MainActivity extends Activity {
                     libTitles.clear(); libTitles.addAll(titles);
                     libIds.clear(); libIds.addAll(ids);
                     libAdapter.notifyDataSetChanged();
-                    libStatus.setText(titles.isEmpty() ? t(37) : t(41));
+                    libStatus.setText(titles.isEmpty() ? t(37) : t(40));
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> libStatus.setText(t(37)));
@@ -656,7 +656,7 @@ public class MainActivity extends Activity {
                     + URLEncoder.encode(chosen, "UTF-8").replace("+", "%20");
                 final String finalChosen = chosen;
                 runOnUiThread(() -> {
-                    libStatus.setText(t(41));
+                    libStatus.setText(t(40));
                     if (download) {
                         DownloadManager dm = (DownloadManager)
                             getSystemService(DOWNLOAD_SERVICE);
@@ -668,7 +668,7 @@ public class MainActivity extends Activity {
                         req.setDestinationInExternalPublicDir(
                             Environment.DIRECTORY_DOWNLOADS, finalChosen);
                         dm.enqueue(req);
-                        Toast.makeText(this, t(40), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, t(39), Toast.LENGTH_SHORT).show();
                     } else {
                         PlaybackService.uris = new ArrayList<>(
                             Collections.singletonList(Uri.parse(fileUrl)));
