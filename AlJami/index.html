@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الجامع في التفسير وأسباب النزول</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" conten76b4d">
+<link href="https://fonts.googleapis.com/css2?family=Scheherazade+New&display=swap" rel="stylesheet">
+<style>
+:root{--ayahSize:36px}
+body{font-family:sans-serif;margin:0;background:#f7f3e8;color:#222}body.dark{background:#0b2e23;color:#f2ead8}
+header{background:#176b4d;color:#fff;padding:14px;text-align:center;font-size:22px}
+nav{display:flex;gap:6px;padding:10px;background:#fff;position:sticky;top:0}body.dark nav{background:#0e3a2c}
+nav button{flex:1;padding:11px 2px;border:0;border-radius:8px;background:#dcefe5;font-size:15px;color:#222}
+body.dark nav button{background:#176b4d;color:#fff}
+main{padding:12px;max-width:800px;margin:auto}.page{display:none}.page.active{display:block}
+input,select{width:100%;box-sizing:border-box;padding:12px;font-size:17px;border:1px solid #bbb;border-radius:8px;margin:8px 0;background:#fff;color:#222}
+body.dark input,body.dark select{background:#103d2e;color:#f2ead8;border-color:#2e7d5b}
+body.dark input::placeholder{color:#cfe3d8}
+.bigbtn{width:100%;padding:13px;border:0;border-radius:8px;background:#176b4d;color:#fff;font-size:17px;margin-top:8px}
+.gold{background:#8a6d1d}.surah,.reciterBtn{display:block;width:100%;text-align:right;padding:13px;margin:6px 0;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:17px;color:#222}
+body.dark .surah,body.dark .card,body.dark .reciterBtn{background:#103d2e;color:#f2ead8;border-color:#2e7d5b}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:14px;margin:10px 0}
+.card.hasReason{background:#fbf3d9;border-right:5px solid #c9a93c}.card.current{background:#dcefe5;border:2px solid #176b4d}
+body.dark .card.hasReason{background:#3a3418}body.dark .card.current{background:#14532d}
+.ayah{font-family:'Scheherazade New',serif;font-size:var(--ayahSize);line-height:1.9;text-align:center}
+.smallAyah{font-family:'Scheherazade New',serif;font-size:24px;line-height:1.7;text-align:center;margin:8px 0}
+.donateBtn{width:100%;padding:20px;border:0;border-radius:12px;background:#0070ba;color:#fff;font-size:24px;font-weight:bold}
+.hl2{color:#1565c0;font-weight:bold;font-size:30px}body.dark .hl2{color:#90caf9}
+.nextWord{color:#176b4d;font-weight:bold;font-size:34px;background:#dcefe5;border-radius:10px;padding:4px 14px}
+.lastWord{color:#e65100;font-weight:bold;font-size:34px;background:#fff3e0;border-radius:10px;padding:4px 14px}
+.ref{color:#176b4d;font-weight:bold}body.dark .ref{color:#8fd0ae}
+.actions{display:flex;gap:6px;margin-top:10px}.actions button{flex:1;padding:9px;border:0;border-radius:7px;background:#dcefe5;color:#222}
+body.dark .actions button{background:#176b4d;color:#fff}
+.actions button:disabled{opacity:.3}.meaningBox,.reasonBox{display:none;background:#f7f3e8;padding:11px;border-radius:8px;margin-top:9px;line-height:1.9;color:#222}
+body.dark .meaningBox,body.dark .reasonBox{background:#0b2e23;color:#f2ead8}
+#notice,#hifzError,#examError{display:none;background:#fff3cd;color:#222;border-radius:8px;padding:12px;margin:10px 0}
+#examCorrect{display:none;background:#e3f2fd;color:#222;border:2px solid #1565c0;border-radius:10px;padding:14px;margin:10px 0;line-height:1.9;text-align:center}
+body.dark #examCorrect{background:#103d2e;color:#f2ead8}
+#examHeard{font-size:22px;height:40px;color:#176b4d;white-space:nowrap;overflow:hidden;text-align:center}
+body.dark #examHeard{color:#8fd0ae}
+#examSignal{width:84px;height:84px;border-radius:50%;margin:10px auto;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;background:#f9a825}
+#examSignal.ok{background:#2e7d32}#examSignal.bad{background:#c62828}#examSignal.wait{background:#f9a825}
+#examSignal.listening{animation:pulse 1.2s infinite}
+@keyframes pulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(198,40,40,.5)}50%{transform:scale(1.08);box-shadow:0 0 0 18px rgba(198,40,40,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(198,40,40,0)}}
+#examSignalText{text-align:center;font-size:19px;font-weight:bold}
+#micBars{display:none;align-items:flex-end;justify-content:center;gap:4px;height:44px;margin:8px 0}
+#micBars.on{display:flex}
+#micBars span{width:8px;background:#c62828;border-radius:4px;height:10px;animation:bar 1s infinite ease-in-out}
+#micBars span:nth-child(2){animation-delay:.15s}#micBars span:nth-child(3){animation-delay:.3s}
+#micBars span:nth-child(4){animation-delay:.45s}#micBars span:nth-child(5){animation-delay:.6s}
+#micBars.speaking span{animation-duration:.35s;background:#2e7d32}
+@keyframes bar{0%,100%{height:10px}50%{height:40px}}
+#toast{display:none;position:fixed;bottom:24px;right:16px;left:16px;background:#176b4d;color:#fff;text-align:center;padding:15px;border-radius:12px;z-index:99}
+.legend{font-size:14px;opacity:.85}.pickRow{display:flex;gap:6px}.pickRow select,.pickRow input{flex:1}
+.pickLabel{font-weight:bold;color:#176b4d;margin-top:10px}body.dark .pickLabel{color:#8fd0ae}
+.micOn{background:#c0392b!important}
+.reciterBtn.selected{background:#176b4d!important;color:#fff!important;border:3px solid #c9a93c;font-weight:bold}
+audio{width:100%}
+.surahRow{display:flex;gap:6px}.surahRow .surah{flex:1}.dlBtn{border:0;border-radius:8px;background:#dcefe5;color:#222;padding:0 14px;min-width:96px}
+body.dark .dlBtn{background:#176b4d;color:#fff}
+.dlBtn.done{background:#176b4d;color:#fff}.options{display:flex;gap:6px}.options label{flex:1;text-align:center;padding:11px;background:#fff;color:#222;border:1px solid #ddd;border-radius:8px}
+body.dark .options label{background:#103d2e;color:#f2ead8;border-color:#2e7d5b}
+.options input{width:auto}.donor{font-size:19px;padding:8px;border-bottom:1px solid #eee;text-align:center}
+#downloadBox{display:none;background:#fff;color:#222;border:2px solid #176b4d;border-radius:10px;padding:14px;margin:10px 0}
+body.dark #downloadBox{background:#103d2e;color:#f2ead8}
+#downloadTrack{height:22px;background:#dcefe5;border-radius:11px;overflow:hidden}
+#downloadBar{height:100%;width:0;background:#176b4d;transition:width .2s}
+#downloadText{text-align:center;font-weight:bold;margin-top:8px}
+#donorForm{display:none}
+</style></head><body><script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+<header>الجامع في التفسير وأسباب النزول<br><small>رواية ورش عن نافع - نسخة 84</small></header>
+<nav>
+<button onclick="showPage('homePage')">الرئيسية</button>
+<button onclick="showPage('recitationPage')">🎧 تلاوة صوتية</button>
+<button onclick="showPage('searchPage')">البحث</button>
+<button onclick="showPage('settingsPage')">⚙ الإعدادات</button>
+</nav><main>
+<div id="notice"></div>
+<section id="homePage" class="page active">
+<button class="bigbtn" onclick="showPage('supportPage')">💚 ادعمنا، ولك أجر كل من قرأ وانتفع</button>
+<button class="bigbtn gold" onclick="showPage('rulesPage')">قواعد القرآن - رواية ورش</button>
+<input id="surahSearch" placeholder="ابحث عن سورة"><div id="surahList"></div>
+</section>
+<section id="recitationPage" class="page">
+<h2>تلاوة صوتية - رواية ورش فقط</h2>
+<button class="bigbtn" onclick="showPage('hifzPage')">📖 صيغة الحفظ</button>
+<button class="bigbtn gold" onclick="showPage('examPage')">🎤 امتحان الحافظ</button>
+<div id="downloadBox"><div id="downloadTrack"><div id="downloadBar"></div></div><div id="downloadText"></div></div>
+<p id="selectedReciterText" style="font-weight:bold"></p>
+<div id="reciterList"></div>
+<div class="card"><div id="nowPlaying">لم تختر سورة بعد</div><audio id="recitationPlayer" controls></audio></div>
+<input id="recitationSearch" placeholder="ابحث عن سورة للاستماع"><div id="recitationSurahs"></div>
+</section>
+<section id="hifzPage" class="page">
+<h2>صيغة الحفظ - رواية ورش</h2><div class="card">
+<div class="pickLabel">القارئ - ورش:</div>
+<select id="hifzReciter" onchange="localStorage.setItem('hifzReciter',this.value)"></select>
+<div class="pickLabel">من:</div>
+<div class="pickRow"><select id="hifzFromSurah" onchange="updateHifz()"></select><input id="hifzFromAyah" type="number" min="1" value="1" onchange="updateHifz()"></div>
+<div class="pickLabel">إلى:</div>
+<div class="pickRow"><select id="hifzToSurah" onchange="updateHifz()"></select><input id="hifzToAyah" type="number" min="1" value="5" onchange="updateHifz()"></div>
+<div class="pickLabel">التكرار:</div>
+<div class="pickRow"><select id="hifzRepeatMode"><option value="1">مرة واحدة</option><option value="count" selected>عدد مرات</option><option value="forever">باستمرار</option></select>
+<input id="hifzRepeatCount" type="number" min="2" value="10"></div>
+<div id="hifzError"></div>
+<button class="bigbtn" id="hifzPlayBtn" onclick="toggleHifz()">▶ بدء التلاوة المكررة</button>
+<p id="hifzStatus" class="legend"></p></div>
+<div id="hifzPassage"></div>
+<button class="bigbtn" onclick="stopHifz();showPage('recitationPage')">العودة إلى التلاوة</button>
+</section>
+<section id="examPage" class="page">
+<h2>امتحان الحافظ - رواية ورش</h2>
+<p class="legend">🟢 ✓ صحيح، أكمل. 🔴 ✗ خطأ. 🟡 … ينتظرك. الأعمدة المتحركة تعني أنه يسمعك.</p>
+<div class="card"><div class="pickLabel">طريقة الامتحان:</div>
+<div class="options">
+<label><input type="radio" name="examMode" value="juz" checked onchange="updateExam()"> اختيار الجزء</label>
+<label><input type="radio" name="examMode" value="free" onchange="updateExam()"> تلاوة حرة</label>
+</div>
+<div id="examJuzWrap"><div class="pickLabel">الجزء:</div>
+<select id="examJuz" onchange="updateExam()"></select></div>
+<div id="examError"></div>
+<button class="bigbtn" id="examBtn" onclick="toggleExam()">🎤 بدء الامتحان</button>
+<div id="examSignal">…</div><div id="examSignalText">ابدأ التلاوة</div>
+<div id="micBars"><span></span><span></span><span></span><span></span><span></span></div>
+<p id="examHeard"></p><p id="examStatus" class="legend"></p></div>
+<div id="examCorrect"></div><div id="examResult"></div>
+<button class="bigbtn" onclick="stopExam();showPage('recitationPage')">العودة إلى التلاوة</button>
+</section>
+<section id="supportPage" class="page"><h2>ادعمنا بالتبرع</h2>
+<div class="card">
+<p style="text-align:center;font-size:18px">اضغط الزر التالي للتبرع، ولك أجر كل من قرأ وانتفع</p>
+<button class="donateBtn" onclick="startDonation()">💙 تبرع الآن عبر PayPal</button>
+<div id="donorForm">
+<p style="text-align:center;font-weight:bold">جزاك الله خيرا. بعد إتمام التبرع بنجاح، اكتب اسمك ليظهر في أسماء المتبرعين:</p>
+<input id="donorName" placeholder="اسم المتبرع">
+<button class="bigbtn" onclick="addDonor()">✓ تم التبرع، أضف اسمي</button>
+</div>
+<p class="smallAyah">وَمَا تُقَدِّمُوا لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ اللَّهِ</p>
+<p style="text-align:center">هذا التطبيق صدقة جارية، وبدعمك يستمر ويبقى مجانيا للجميع.</p></div>
+<div class="card"><h3 style="text-align:center">🌿 أسماء المتبرعين</h3>
+<p style="text-align:center" class="legend">جزاهم الله خيرا، وجعلها صدقة جارية لهم</p>
+<div id="donorList"></div></div>
+<button class="bigbtn" onclick="showPage('homePage')">العودة</button></section>
+<section id="settingsPage" class="page"><h2>الإعدادات</h2>
+<div class="card"><h3>حجم خط الآيات</h3>
+<input type="range" id="fontSize" min="16" max="56" step="2" oninput="setFontSize(this.value)">
+<p class="ayah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+<p id="fontSizeValue" style="text-align:center"></p></div>
+<div class="card"><button class="bigbtn" onclick="toggleTheme()">الوضع الداكن / الفاتح</button>
+<p id="status"></p><p id="warshStatus"></p><p id="tafsirStatus"></p><p id="asbabStatus"></p>
+<button class="bigbtn" onclick="autoDownload()">تحميل القرآن والتفسير وأسباب النزول</button></div>
+<div class="card"><h3>معلومات البرنامج</h3>
+<p><b>الاسم:</b> الجامع في التفسير وأسباب النزول</p>
+<p><b>الرواية:</b> ورش عن نافع</p>
+<p><b>النسخة:</b> 84</p>
+<p><b>المحتويات:</b> القرآن الكريم برواية ورش، التفسير الميسر، أسباب النزول للواحدي، قواعد رواية ورش، تلاوة صوتية برواية ورش فقط، صيغة الحفظ بالتكرار، امتحان الحافظ بالصوت بالجزء أو بالتلاوة الحرة.</p>
+<p><b>الهدف:</b> صدقة جارية، مجاني للجميع، ولك أجر كل من قرأ وانتفع.</p></div>
+</section>
+<section id="rulesPage" class="page"><h2>قواعد القرآن - رواية ورش</h2><div id="rulesList"></div>
+<button class="bigbtn" onclick="showPage('homePage')">العودة</button></section>
+<section id="readPage" class="page"><h2 id="readTitle"></h2>
+<button class="bigbtn" id="surahAudioBtn">🔊 الاستماع إلى السورة كاملة - ورش</button>
+<div id="read"></div></section>
+<section id="searchPage" class="page">
+<div class="options">
+<label><input type="radio" name="searchType" value="words" checked onchange="searchTypeChanged()"> كلمات</label>
+<label><input type="radio" name="searchType" value="ayah" onchange="searchTypeChanged()"> سورة وآية</label></div>
+<div id="wordsBox"><input id="q" placeholder="اكتب كلمة من الآية"></div>
+<div id="ayahBox" style="display:none">
+<input id="surahName" list="surahNamesList" placeholder="اسم السورة"><datalist id="surahNamesList"></datalist>
+<input id="ayahNumber" type="number" min="1" placeholder="رقم الآية"></div>
+<button class="bigbtn" onclick="search()">بحث</button><div id="results"></div>
+</section></main><div id="toast"></div>
+<script>
+function el(id){return document.getElementById(id)}
+var toastTimer=null;
+function toast(m){var t=el("toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.style.display="none"},3000)}
+function toggleTheme(){document.body.classList.toggle("dark");localStorage.setItem("theme",document.body.classList.contains("dark")?"dark":"light")}
+if(localStorage.getItem("theme")==="dark")document.body.classList.add("dark");
+function setFontSize(v){
+ document.documentElement.style.setProperty("--ayahSize",v+"px");
+ el("fontSize").value=v;
+ el("fontSizeValue").textContent="الحجم: "+v;
+ localStorage.setItem("ayahSize",v);
+}
+var donors=[];
+try{donors=JSON.parse(localStorage.getItem("donors")||"[]")}catch(e){}
+function renderDonors(){
+ el("donorList").innerHTML=donors.length?
+  donors.map(function(d,i){return '<div class="donor">🌿 '+(i+1)+". "+d+"</div>"}).join(""):
+  '<p style="text-align:center">كن أول المتبرعين، ولك أجر كل من قرأ وانتفع</p>';
+}
+function startDonation(){
+ window.open("https://www.paypal.com/ncp/payment/BPVW9WKHDAUVJ","_blank");
+ el("donorForm").style.display="block";
+}
+function addDonor(){
+ var name=el("donorName").value.trim();if(!name)return;
+ donors.push(name);localStorage.setItem("donors",JSON.stringify(donors));
+ el("donorName").value="";el("donorForm").style.display="none";
+ renderDonors();toast("جزاك الله خيرا يا "+name);
+}
+var NAMES="الفاتحة البقرة آل_عمران النساء المائدة الأنعام الأعراف الأنفال التوبة يونس هود يوسف الرعد إبراهيم الحجر النحل الإسراء الكهف مريم طه الأنبياء الحج المؤمنون النور الفرقان الشعراء النمل القصص العنكبوت الروم لقمان السجدة الأحزاب سبأ فاطر يس الصافات ص الزمر غافر فصلت الشورى الزخرف الدخان الجاثية الأحقاف محمد الفتح الحجرات ق الذاريات الطور النجم القمر الرحمن الواقعة الحديد المجادلة الحشر الممتحنة الصف الجمعة المنافقون التغابن الطلاق التحريم الملك القلم الحاقة المعارج نوح الجن المزمل المدثر القيامة الإنسان المرسلات النبأ النازعات عبس التكوير الانفطار المطففين الانشقاق البروج الطارق الأعلى الغاشية الفجر البلد الشمس الليل الضحى الشرح التين العلق القدر البينة الزلزلة العاديات القارعة التكاثر العصر الهمزة الفيل قريش الماعون الكوثر الكافرون النصر المسد الإخلاص الفلق الناس".split(" ").map(function(x){return x.replace("_"," ")});
+function surahName(n){return "سورة "+NAMES[n-1]}
+function clean(s){return String(s).replace(/[\u0640\u064B-\u065F\u0670\u06D6-\u06ED]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/ء/g,"").replace(/[ڢڡ]/g,"ف").replace(/[ڧٯ]/g,"ق").trim()}
+function cleanName(s){return clean(s).replace(/(^|\s)ال/g,"$1").replace(/\s+/g,"")}
+function normWord(w){return clean(w).replace(/[^ا-ي]/g,"")}
+function showPage(id){document.querySelectorAll(".page").forEach(function(p){p.classList.remove("active")});el(id).classList.add("active");window.scrollTo(0,0)}
+function notice(m){el("notice").style.display=m?"block":"none";el("notice").textContent=m||""}
+function idbOpen(cb){var r=indexedDB.open("jamiDB",1);r.onupgradeneeded=function(){r.result.createObjectStore("kv")};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}
+function idbGet(k,cb){idbOpen(function(db){if(!db)return cb(null);var r=db.transaction("kv").objectStore("kv").get(k);r.onsuccess=function(){cb(r.result||null)};r.onerror=function(){cb(null)}})}
+function idbPut(k,v){idbOpen(function(db){if(db)db.transaction("kv","readwrite").objectStore("kv").put(v,k)})}
+var quran=[],warsh=[],reasonsData={},tafsirData={},currentSurah=0,downloading=false;
+try{quran=JSON.parse(localStorage.getItem("quran")||"[]");warsh=JSON.parse(localStorage.getItem("warsh2")||"[]");reasonsData=JSON.parse(localStorage.getItem("asbab2")||"{}")}catch(e){}
+function displayList(){return warsh.length?warsh:quran.map(function(x){return{s:x.s,a:x.a,text:x.text}})}
+function isRealReason(t){return t&&t.length>=40&&/نزلت|نزل|سبب نزول|قال الواحدي|أخبرنا|حدثنا/.test(t)}
+function updateStatus(){
+ el("status").textContent=quran.length?"القرآن محمل: "+quran.length+" آية":"القرآن لم يحمل بعد";
+ el("warshStatus").textContent=warsh.length?"نص ورش محمل: "+warsh.length+" آية":"نص ورش لم يحمل بعد";
+ el("tafsirStatus").textContent=Object.keys(tafsirData).length?"التفسير محمل: "+Object.keys(tafsirData).length+" آية":"التفسير لم يحمل بعد";
+ el("asbabStatus").textContent=Object.keys(reasonsData).length?"أسباب النزول محملة: "+Object.keys(reasonsData).length+" آية":"أسباب النزول لم تحمل بعد";
+ if(quran.length||warsh.length)notice("");
+}
+function downloadQuran(done){fetch("https://api.alquran.cloud/v1/quran/quran-uthmani").then(function(r){return r.json()}).then(function(j){
+ quran=[];j.data.surahs.forEach(function(s){s.ayahs.forEach(function(a){quran.push({s:s.number,a:a.numberInSurah,text:a.text})})});
+ try{localStorage.setItem("quran",JSON.stringify(quran))}catch(e){}
+ updateStatus();renderSurahs();updateHifz();updateExam();done(true);
+}).catch(function(){done(false)})}
+function downloadTafsir(done){fetch("https://api.alquran.cloud/v1/quran/ar.muyassar").then(function(r){return r.json()}).then(function(j){
+ tafsirData={};j.data.surahs.forEach(function(s){s.ayahs.forEach(function(a){tafsirData[s.number+":"+a.numberInSurah]=a.text})});
+ idbPut("tafsir",tafsirData);updateStatus();done(true);
+}).catch(function(){done(false)})}
+function collectWarsh(node,out,ctx){
+ if(!node||typeof node!=="object")return;
+ if(Array.isArray(node)){node.forEach(function(x){collectWarsh(x,out,ctx)});return}
+ var s=node.surah||node.surah_number||node.chapter||ctx.s,a=node.ayah||node.ayah_number||node.verse||node.number_in_surah,t=node.text||node.arabic||node.ayah_text;
+ if(s>=1&&s<=114&&a>=1&&typeof t==="string"&&t.trim().length>1)out.push({s:+s,a:+a,text:t.trim()});
+ for(var k in node)if(node[k]&&typeof node[k]==="object")collectWarsh(node[k],out,{s:s});
+}
+function downloadWarsh(done){
+ var urls=["https://quranrecords.com/api/reading?riwaya=warsh","https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranwarsh.json"];
+ (function attempt(i){
+  if(i>=urls.length)return done(false);
+  fetch(urls[i]).then(function(r){return r.json()}).then(function(j){
+   var out=[];collectWarsh(j,out,{});var seen={},list=[];
+   out.forEach(function(x){var k=x.s+":"+x.a;if(!seen[k]){seen[k]=1;list.push(x)}});
+   list.sort(function(x,y){return x.s-y.s||x.a-y.a});
+   if(list.length<6000)throw 0;
+   warsh=list;try{localStorage.setItem("warsh2",JSON.stringify(warsh))}catch(e){}
+   updateStatus();renderSurahs();updateHifz();updateExam();done(true);
+  }).catch(function(){attempt(i+1)});
+ })(0);
+}
+function downloadAsbab(done){
+ var offset=0;reasonsData={};
+ (function next(){
+  fetch("https://datasets-server.huggingface.co/rows?dataset=quranlab%2Fquran-tafsir&config=tafsir-asbab-wahidi-ar&split=train&offset="+offset+"&length=100")
+  .then(function(r){return r.json()}).then(function(j){
+   if(!j.rows||!j.rows.length)throw 0;
+   j.rows.forEach(function(item){var key="",text="";for(var k in item.row){var v=item.row[k];if(typeof v!=="string")continue;if(/^\d{1,3}:\d{1,3}$/.test(v))key=v;else if(v.length>text.length)text=v}if(key&&isRealReason(text))reasonsData[key]=text});
+   offset+=j.rows.length;
+   if(offset<j.num_rows_total)next();
+   else{try{localStorage.setItem("asbab2",JSON.stringify(reasonsData))}catch(e){}updateStatus();done(true)}
+  }).catch(function(){done(false)});
+ })();
+}
+function autoDownload(){
+ if(downloading)return;
+ if(!navigator.onLine){notice("⚠️ التحميل يحتاج إنترنت");return}
+ downloading=true;notice("⏳ جار التحميل، اترك الإنترنت مشغلا...");
+ function finish(){downloading=false;updateStatus();toast("انتهت محاولة التحميل")}
+ function s4(){Object.keys(reasonsData).length?finish():downloadAsbab(finish)}
+ function s3(){Object.keys(tafsirData).length?s4():downloadTafsir(s4)}
+ function s2(){warsh.length?s3():downloadWarsh(s3)}
+ quran.length?s2():downloadQuran(function(ok){ok?s2():finish()});
+}
+var player=new Audio(),surahQueue=[];
+function pad(n){return ("00"+n).slice(-3)}
+function ayahAudioUrl(s,a){return "https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/"+pad(s)+pad(a)+".mp3"}
+function playAudio(url){surahQueue=[];stopHifz();player.src=url;player.play()}
+function playExamples(list){stopHifz();surahQueue=list.split(",").map(function(x){var p=x.split(":");return{s:+p[0],a:+p[1]}});nextInSurah()}
+function playSurah(){stopHifz();surahQueue=[];displayList().forEach(function(x){if(x.s===currentSurah)surahQueue.push(x)});nextInSurah()}
+function nextInSurah(){if(!surahQueue.length)return;var x=surahQueue.shift();player.src=ayahAudioUrl(x.s,x.a);player.onended=nextInSurah;player.play()}
+el("surahAudioBtn").addEventListener("click",playSurah);
+function ayahCard(x){
+ var has=isRealReason(reasonsData[x.s+":"+x.a]);
+ return '<div class="card'+(has?" hasReason":"")+'"><div class="ref">'+surahName(x.s)+" - الآية "+x.a+'</div><div class="ayah">'+x.text+'</div><div class="actions">'+
+ '<button class="audioBtn" data-url="'+ayahAudioUrl(x.s,x.a)+'">🔊 استماع</button>'+
+ '<button class="meaningBtn" data-k="'+x.s+":"+x.a+'">التفسير</button>'+
+ '<button class="reasonBtn" data-k="'+x.s+":"+x.a+'"'+(has?"":" disabled")+'>سبب النزول</button></div>'+
+ '<div class="meaningBox"></div><div class="reasonBox"></div></div>';
+}
+function bindButtons(c){
+ c.querySelectorAll(".audioBtn").forEach(function(b){b.onclick=function(){playAudio(b.dataset.url)}});
+ c.querySelectorAll(".meaningBtn").forEach(function(b){b.onclick=function(){
+  var box=b.parentNode.parentNode.querySelector(".meaningBox");
+  box.style.display=box.style.display==="block"?"none":"block";
+  box.innerHTML="<b>التفسير الميسر:</b><br>"+(tafsirData[b.dataset.k]||"حمل التفسير من الإعدادات");
+ }});
+ c.querySelectorAll(".reasonBtn:not([disabled])").forEach(function(b){b.onclick=function(){
+  var box=b.parentNode.parentNode.querySelector(".reasonBox");
+  box.style.display=box.style.display==="block"?"none":"block";
+  box.innerHTML="<b>سبب النزول - الواحدي:</b><br>"+reasonsData[b.dataset.k];
+ }});
+}
+function renderSurahs(){
+ var w=el("surahSearch").value.trim(),h="";
+ for(var n=1;n<=114;n++){
+  if(w&&cleanName(NAMES[n-1]).indexOf(cleanName(w))===-1&&String(n)!==w)continue;
+  h+='<button class="surah" onclick="openSurah('+n+')">'+n+" - "+surahName(n)+"</button>";
+ }
+ el("surahList").innerHTML=h||"<p>لا توجد سورة</p>";
+}
+function openSurah(n){
+ currentSurah=n;el("readTitle").textContent=surahName(n);var h="";
+ displayList().forEach(function(x){if(x.s===n)h+=ayahCard(x)});
+ el("read").innerHTML=h||"<p>حمل القرآن أولا</p>";bindButtons(el("read"));showPage("readPage");
+}
+var RECITERS=[
+ {name:"عمر القزابري",server:"https://cdn.mp3quran.net/audio/omar-kazabri/r1/",warsh:true},
+ {name:"العيون الكوشي",server:"https://server11.mp3quran.net/koshi/",warsh:true},
+ {name:"إبراهيم الدوسري",server:"",warsh:true},
+ {name:"ياسين الجزائري",server:"https://ia902802.us.archive.org/28/items/www.elahmad.com_69/",warsh:true},
+ {name:"محمود خليل الحصري",server:"",warsh:false},
+ {name:"عبد الباسط عبد الصمد",server:"",warsh:false},
+ {name:"إبراهيم الأخضر",server:"",warsh:false},
+ {name:"عبد الرشيد صوفي",server:"",warsh:false},
+ {name:"محمد الأمين قنيوة",server:"",warsh:false},
+ {name:"أحمد نعينع",server:"",warsh:false},
+ {name:"علي الحذيفي",server:"",warsh:false},
+ {name:"محمد جبريل",server:"",warsh:false},
+ {name:"عبد الله عواد الجهني",server:"",warsh:false},
+ {name:"توفيق الصايغ",server:"",warsh:false},
+ {name:"رشيد إفراد",server:"",warsh:false}];
+var selectedReciter=0,downloaded={};
+function audioKey(n){return "audio:"+RECITERS[selectedReciter].name+":"+n}
+function renderReciters(){
+ el("reciterList").innerHTML=RECITERS.map(function(r,i){
+  return '<button class="reciterBtn'+(i===selectedReciter?" selected":"")+'" onclick="selectReciter('+i+')">'+(i===selectedReciter?"✓ ":"")+(i+1)+" - "+r.name+" - ورش</button>";
+ }).join("");
+ el("selectedReciterText").textContent="✓ القارئ المختار: "+RECITERS[selectedReciter].name+" - ورش";
+ var hifzValue=el("hifzReciter").value;
+ el("hifzReciter").innerHTML=RECITERS.map(function(r,i){return '<option value="'+i+'">'+r.name+" - ورش</option>"}).join("");
+ el("hifzReciter").value=(hifzValue!==""&&RECITERS[+hifzValue])?hifzValue:selectedReciter;
+}
+function selectReciter(i){
+ selectedReciter=i;localStorage.setItem("reciterName",RECITERS[i].name);
+ renderReciters();renderRecitationSurahs();
+ toast("✓ اخترت "+RECITERS[i].name);
+}
+function loadReciterServers(){
+ fetch("https://mp3quran.net/api/v3/reciters?language=ar").then(function(r){return r.json()}).then(function(j){
+  var api=j.reciters||[];
+  RECITERS.forEach(function(rec){
+   api.forEach(function(item){
+    if(cleanName(item.name).indexOf(cleanName(rec.name).slice(0,8))===-1&&
+       cleanName(rec.name).indexOf(cleanName(item.name).slice(0,8))===-1)return;
+    (item.moshaf||[]).forEach(function(m){
+     if(m.name.indexOf("ورش")!==-1&&m.server){rec.server=m.server;rec.warsh=true;}
+    });
+   });
+  });
+  var chosenName=localStorage.getItem("reciterName");
+  RECITERS=RECITERS.filter(function(r){return r.warsh&&r.server});
+  selectedReciter=0;
+  RECITERS.forEach(function(r,i){if(r.name===chosenName)selectedReciter=i});
+  renderReciters();renderRecitationSurahs();
+ }).catch(function(){renderReciters()});
+}
+function renderRecitationSurahs(){
+ var w=el("recitationSearch").value.trim(),h="";
+ for(var n=1;n<=114;n++){
+  if(w&&cleanName(NAMES[n-1]).indexOf(cleanName(w))===-1&&String(n)!==w)continue;
+  var done=downloaded[audioKey(n)];
+  h+='<div class="surahRow"><button class="surah" onclick="playRecitation('+n+')">🔊 '+n+" - "+surahName(n)+(done?" ✓":"")+'</button>'+
+  '<button class="dlBtn'+(done?" done":"")+'" onclick="toggleDownload('+n+',this)">'+(done?"✓ محملة":"⬇ تحميل")+"</button></div>";
+ }
+ el("recitationSurahs").innerHTML=h;
+}
+function recitationUrlFor(reciter,n){
+ var r=RECITERS[reciter];
+ return r&&r.server?r.server+pad(n)+".mp3":"";
+}
+function recitationUrl(n){return recitationUrlFor(selectedReciter,n)}
+function playRecitation(n){
+ var p=el("recitationPlayer");
+ idbGet(audioKey(n),function(blob){
+  if(blob){p.src=URL.createObjectURL(blob);el("nowPlaying").textContent=surahName(n)+" دون إنترنت ✓";p.play();return}
+  var u=recitationUrl(n);if(!u)return toast("جار جلب رابط القارئ");
+  p.src=u;el("nowPlaying").textContent=surahName(n)+" بصوت "+RECITERS[selectedReciter].name+" - ورش";p.play();
+ });
+}
+function showDownloadProgress(n,received,total){
+ var box=el("downloadBox");box.style.display="block";
+ var mb=(received/1048576).toFixed(1);
+ if(total>0){
+  var pct=Math.min(100,Math.round(received*100/total));
+  el("downloadBar").style.width=pct+"%";
+  el("downloadText").textContent="⬇ تحميل "+surahName(n)+": "+pct+"% ("+mb+" من "+(total/1048576).toFixed(1)+" MB)";
+  return pct;
+ }
+ el("downloadBar").style.width="50%";
+ el("downloadText").textContent="⬇ تحميل "+surahName(n)+": "+mb+" MB";
+ return null;
+}
+function toggleDownload(n,btn){
+ var k=audioKey(n);
+ if(downloaded[k]){
+  idbOpen(function(db){if(db)db.transaction("kv","readwrite").objectStore("kv").delete(k)});
+  delete downloaded[k];renderRecitationSurahs();return;
+ }
+ var u=recitationUrl(n);if(!u)return toast("جار جلب رابط القارئ");
+ btn.disabled=true;btn.textContent="⏳ 0%";
+ showDownloadProgress(n,0,0);
+ el("downloadBox").scrollIntoView({behavior:"smooth",block:"center"});
+ fetch(u).then(function(r){
+  if(!r.ok)throw 0;
+  var total=+r.headers.get("Content-Length")||0;
+  if(!r.body||!r.body.getReader)return r.blob();
+  var reader=r.body.getReader(),chunks=[],received=0;
+  return (function read(){
+   return reader.read().then(function(result){
+    if(result.done)return new Blob(chunks,{type:"audio/mpeg"});
+    chunks.push(result.value);received+=result.value.length;
+    var pct=showDownloadProgress(n,received,total);
+    btn.textContent=pct===null?"⏳ "+(received/1048576).toFixed(1)+"MB":"⏳ "+pct+"%";
+    return read();
+   });
+  })();
+ }).then(function(b){
+  idbPut(k,b);downloaded[k]=1;
+  el("downloadBar").style.width="100%";
+  el("downloadText").textContent="✅ تم تحميل "+surahName(n);
+  setTimeout(function(){el("downloadBox").style.display="none"},2500);
+  renderRecitationSurahs();toast("حملت "+surahName(n));
+ }).catch(function(){
+  btn.disabled=false;btn.textContent="⬇ تحميل";
+  el("downloadText").textContent="⚠️ لم يتم تحميل "+surahName(n);
+  setTimeout(function(){el("downloadBox").style.display="none"},2500);
+  toast("لم يتم التحميل");
+ });
+}
+function loadDownloaded(){idbOpen(function(db){if(!db)return;var r=db.transaction("kv").objectStore("kv").getAllKeys();r.onsuccess=function(){(r.result||[]).forEach(function(k){if(String(k).indexOf("audio:")===0)downloaded[k]=1});renderRecitationSurahs()}})}
+function searchType(){return document.querySelector('input[name="searchType"]:checked').value}
+function searchTypeChanged(){var a=searchType()==="ayah";el("wordsBox").style.display=a?"none":"block";el("ayahBox").style.display=a?"block":"none"}
+function search(){
+ var list=displayList();if(!list.length)return el("results").innerHTML="<p>حمل القرآن أولا</p>";
+ if(searchType()==="ayah"){
+  var w=cleanName(el("surahName").value),s=0,a=+el("ayahNumber").value;
+  for(var n=1;n<=114;n++)if(cleanName(NAMES[n-1])===w)s=n;
+  var f=null;list.forEach(function(x){if(!f&&x.s===s&&x.a===a)f=x});
+  el("results").innerHTML=f?ayahCard(f):"<p>لم أجد الآية</p>";
+ }else{
+  var q=clean(el("q").value),h="",c=0;
+  list.forEach(function(x){if(c<30&&clean(x.text).indexOf(q)!==-1){h+=ayahCard(x);c++}});
+  el("results").innerHTML="<p>النتائج: "+c+"</p>"+h;
+ }
+ bindButtons(el("results"));
+}
+var RULES="البسملة بين السورتين|لورش البسملة والسكت والوصل إلا بين الأنفال والتوبة|1:7,2:1;صلة ميم الجمع|تضم قبل همزة القطع مع واو صغيرة|2:6;هاء الكناية|توصل بواو أو ياء صغيرة|2:37;مد البدل|بالقصر والتوسط والطول|2:62;مد اللين المهموز|بالتوسط والطول|2:20;المد المتصل والمنفصل|بالطول ست حركات|2:5;الهمزتان في كلمة|تسهل الثانية|2:6;الهمزتان في كلمتين|تسهل الثانية أو تبدل حرف مد|7:34;إبدال الهمزة|تبدل الهمزة الساكنة حرف مد|2:3;النقل|تنقل حركة الهمزة إلى الساكن قبلها|23:1;الإدغام عند ورش|يدغم دال قد في الضاد والظاء|2:108;ترقيق الراء|ترقق بعد كسر أو ياء ساكنة|2:96;تغليظ اللام|بعد صاد أو طاء أو ظاء|2:3;التقليل|يقلل ورش ذوات الياء|93:1;ياءات الإضافة|يفتحها ورش قبل همزة القطع المفتوحة|2:30;ياءات الزوائد|يثبتها وصلا ويحذفها وقفا|89:4;الوقف|بالسكون ويجوز الروم والإشمام|1:2;النون والميم الساكنتان|إظهار وإدغام وإقلاب وإخفاء|1:7;القلقلة|حروفها قطب جد|112:1;الغنة|حركتان في النون والميم المشددتين|2:153;المد الطبيعي|حركتان|20:25;المد العارض|القصر والتوسط والطول|1:2;المد اللازم|ست حركات|1:7;همزة الوصل والقطع|الوصل تسقط وصلا والقطع تثبت|1:6;اللام الشمسية والقمرية|تدغم في الشمسية وتظهر عند القمرية|55:5;إدغام المثلين|اضرب بعصاك|2:60;لام الجلالة|تفخم بعد فتح أو ضم وترقق بعد كسر|2:255;مخارج الحروف|الجوف والحلق واللسان والشفتان والخيشوم|1:3;الوقف والابتداء|م لا ج صلى قلى|2:2;الإدغام بلا غنة|يدغم النون في الراء بلا غنة|75:27".split(";").map(function(x){return x.split("|")});
+el("rulesList").innerHTML=RULES.map(function(r,i){
+ return '<div class="card"><h3>'+(i+1)+". "+r[0]+"</h3><p>"+r[1]+'</p><button class="bigbtn" onclick="playExamples(\''+r[2]+'\')">🔊 قراءة المثال</button></div>';
+}).join("");
+var hifzList=[],hifzIndex=0,hifzRound=1,hifzPlaying=false,hifzTimer=null;
+function fillHifzSurahs(){
+ var h="";for(var n=1;n<=114;n++)h+='<option value="'+n+'">'+n+" - "+surahName(n)+"</option>";
+ el("hifzFromSurah").innerHTML=h;el("hifzToSurah").innerHTML=h;
+ el("hifzFromSurah").value="2";el("hifzToSurah").value="2";
+}
+function updateHifz(){
+ stopHifz();var list=displayList();
+ var fs=+el("hifzFromSurah").value,fa=+el("hifzFromAyah").value,ts=+el("hifzToSurah").value,ta=+el("hifzToAyah").value,from=-1,to=-1;
+ list.forEach(function(x,i){if(x.s===fs&&x.a===fa)from=i;if(x.s===ts&&x.a===ta)to=i});
+ if(from===-1||to===-1||from>to){
+  el("hifzError").style.display="block";
+  el("hifzError").textContent=list.length?"⚠️ راجع الاختيار بترتيب المصحف":"⏳ جار تحميل القرآن...";
+  hifzList=[];el("hifzPassage").innerHTML="";return;
+ }
+ el("hifzError").style.display="none";hifzList=list.slice(from,to+1);
+ el("hifzPassage").innerHTML=hifzList.map(function(x){return '<div class="card"><div class="ref">'+surahName(x.s)+" - الآية "+x.a+'</div><div class="ayah">'+x.text+"</div></div>"}).join("");
+ el("hifzStatus").textContent="الفقرة: "+hifzList.length+" آية";
+}
+function toggleHifz(){hifzPlaying?stopHifz():startHifz()}
+function startHifz(){if(!hifzList.length)updateHifz();if(!hifzList.length)return;surahQueue=[];hifzPlaying=true;hifzIndex=0;hifzRound=1;el("hifzPlayBtn").textContent="⏸ إيقاف";nextHifz()}
+function stopHifz(){
+ clearInterval(hifzTimer);
+ if(hifzPlaying)player.pause();
+ hifzPlaying=false;var b=el("hifzPlayBtn");if(b)b.textContent="▶ بدء التلاوة المكررة";
+}
+function ayahFraction(x){
+ var total=0,before=0,len=0;
+ displayList().forEach(function(y){
+  if(y.s!==x.s)return;
+  if(y.a<x.a)before+=y.text.length+1;
+  if(y.a===x.a)len=y.text.length+1;
+  total+=y.text.length+1;
+ });
+ return{start:total?before/total:0,end:total?(before+len)/total:1};
+}
+function playHifzAyah(x,done){
+ var reciter=+el("hifzReciter").value;
+ if(RECITERS[reciter].name==="إبراهيم الدوسري"){
+  player.src=ayahAudioUrl(x.s,x.a);player.onended=done;player.play();return;
+ }
+ var url=recitationUrlFor(reciter,x.s);
+ if(!url){player.src=ayahAudioUrl(x.s,x.a);player.onended=done;player.play();return;}
+ var fr=ayahFraction(x);
+ player.src=url;
+ player.onloadedmetadata=function(){
+  var dur=player.duration||0;
+  try{player.currentTime=dur*fr.start}catch(e){}
+  player.play();
+  clearInterval(hifzTimer);
+  hifzTimer=setInterval(function(){
+   if(!hifzPlaying){clearInterval(hifzTimer);return;}
+   if(player.currentTime>=dur*fr.end||player.ended){
+    clearInterval(hifzTimer);player.pause();done();
+   }
+  },200);
+ };
+ player.onerror=function(){player.src=ayahAudioUrl(x.s,x.a);player.onended=done;player.play()};
+ player.load();
+}
+function nextHifz(){
+ if(!hifzPlaying)return;
+ if(hifzIndex>=hifzList.length){
+  var mode=el("hifzRepeatMode").value,total=mode==="1"?1:mode==="forever"?Infinity:Math.max(2,+el("hifzRepeatCount").value||2);
+  if(hifzRound>=total){stopHifz();el("hifzStatus").textContent="✅ أتممت التكرار";return}
+  hifzRound++;hifzIndex=0;
+ }
+ el("hifzStatus").textContent="المرة "+hifzRound+"، الآية "+(hifzIndex+1)+" من "+hifzList.length+" بصوت "+RECITERS[+el("hifzReciter").value].name+" - ورش";
+ document.querySelectorAll("#hifzPassage .card").forEach(function(c,i){c.classList.toggle("current",i===hifzIndex)});
+ playHifzAyah(hifzList[hifzIndex++],nextHifz);
+}
+var JUZ_STARTS=[[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],[9,94],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]];
+var examAyahs=[],examWords=[],examIdx=0,examStartIdx=0,examErrors=[],examActive=false,examListening=false,recognition=null,examFrozen=false,silenceTimer=null,prompting=false,speakingTimer=null,freeSearching=false,wordIndex=null,examFreeMode=false,freeBuffer=[];
+function fillExamJuz(){var h="";for(var n=1;n<=30;n++)h+='<option value="'+n+'">الجزء '+n+"</option>";el("examJuz").innerHTML=h;el("examJuz").value="30"}
+function examMode(){return document.querySelector('input[name="examMode"]:checked').value}
+function setSignal(state){
+ var s=el("examSignal"),t=el("examSignalText");
+ s.className=state+(examActive?" listening":"");
+ s.textContent=state==="ok"?"✓":state==="bad"?"✗":"…";
+ t.textContent=freeSearching?"… أبحث عن الآية، أكمل":state==="ok"?"✓ صحيح، أكمل":state==="bad"?"✗ خطأ، ارجع لآخر كلمة صحيحة":"… ينتظرك، اتل";
+}
+function micSpeaking(){
+ var b=el("micBars");b.classList.add("speaking");
+ clearTimeout(speakingTimer);
+ speakingTimer=setTimeout(function(){b.classList.remove("speaking")},900);
+}
+function normExam(w){
+ var x=clean(w).replace(/[^ا-ي]/g,"").replace(/ص/g,"س").replace(/ض/g,"د");
+ if(x.length>4)x=x.replace(/^ال/,"");
+ return x.replace(/ا$/,"").replace(/رحمان/g,"رحمن").replace(/مالك/g,"ملك");
+}
+var MUQATTAAT=[
+ [["الف","لام","ميم","صاد"],"المس"],[["الف","لام","ميم","را"],"المر"],
+ [["كاف","ها","يا","عين","صاد"],"كهيعس"],[["الف","لام","ميم"],"الم"],
+ [["الف","لام","را"],"الر"],[["طا","سين","ميم"],"طسم"],
+ [["عين","سين","قاف"],"عسق"],[["طا","ها"],"طه"],
+ [["طا","سين"],"طس"],[["يا","سين"],"يس"],[["حا","ميم"],"حم"]];
+function joinMuqattaat(words){
+ var out=[],i=0;
+ while(i<words.length){
+  var joined=null;
+  for(var p=0;p<MUQATTAAT.length;p++){
+   var pat=MUQATTAAT[p][0],ok=true;
+   for(var j=0;j<pat.length;j++)if(words[i+j]!==pat[j])ok=false;
+   if(ok){joined=MUQATTAAT[p][1];i+=pat.length;break;}
+  }
+  if(joined)out.push(joined);else out.push(words[i++]);
+ }
+ return out;
+}
+function stripBasmala(words){
+ var basmala=["بسم","الله","رحمن","رحيم"],i=0;
+ while(i<words.length){
+  var isB=true;
+  for(var j=0;j<4;j++)if(words[i+j]!==basmala[j])isB=false;
+  if(isB){words.splice(i,4);continue;}
+  if(words.slice(i).join(" ")===basmala.slice(0,words.length-i).join(" ")){words.splice(i);break;}
+  i++;
+ }
+ return words;
+}
+function levExam(a,b){
+ var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;
+ for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+ return d[a.length][b.length];
+}
+function wordMatch(heard,expected){
+ if(heard===expected)return true;
+ if(Math.abs(heard.length-expected.length)<=1&&Math.min(heard.length,expected.length)>=3&&
+    (expected.slice(-heard.length)===heard||heard.slice(-expected.length)===expected))return true;
+ if(expected.length>=5&&levExam(heard,expected)<=1)return true;
+ return false;
+}
+function mergeHeard(words){
+ if(freeSearching)return words;
+ var out=[],i=0;
+ while(i<words.length){
+  var merged=null;
+  for(var len=3;len>=2;len--){
+   if(i+len>words.length)continue;
+   var joined=words.slice(i,i+len).join("");
+   for(var k=examIdx;k<Math.min(examWords.length,examIdx+15);k++)
+    if(wordMatch(joined,examWords[k].norm)){merged=joined;break;}
+   if(merged){i+=len;break;}
+  }
+  if(merged)out.push(merged);else out.push(words[i++]);
+ }
+ var split=[];
+ out.forEach(function(w){
+  var done=false;
+  for(var k=examIdx;k<Math.min(examWords.length-1,examIdx+15);k++){
+   if(w===examWords[k].norm+examWords[k+1].norm){
+    split.push(examWords[k].norm,examWords[k+1].norm);done=true;break;
+   }
+  }
+  if(!done)split.push(w);
+ });
+ return split;
+}
+function heardWords(text){
+ var words=joinMuqattaat(text.trim().split(/\s+/).filter(Boolean).map(normExam).filter(Boolean));
+ return mergeHeard(stripBasmala(words));
+}
+function buildExamWords(ayahs){
+ examWords=[];
+ ayahs.forEach(function(x){x.text.split(/\s+/).forEach(function(w){
+  var n=normExam(w);if(n)examWords.push({norm:n,display:w,s:x.s,a:x.a});
+ })});
+}
+function updateExam(){
+ var free=examMode()==="free";
+ el("examJuzWrap").style.display=free?"none":"block";
+ if(examActive)return;
+ var list=displayList();
+ if(!list.length){el("examError").style.display="block";el("examError").textContent="⏳ جار تحميل القرآن...";examWords=[];return}
+ el("examError").style.display="none";
+ if(free){
+  examAyahs=list;buildExamWords(list);examIdx=0;wordIndex=null;
+  el("examStatus").textContent="تلاوة حرة: ابدأ من أي آية، وسيجدها البرنامج";
+  return;
+ }
+ var juz=+el("examJuz").value,start=JUZ_STARTS[juz-1],next=JUZ_STARTS[juz],from=-1,to=list.length;
+ list.forEach(function(x,i){
+  if(x.s===start[0]&&x.a===start[1]&&from===-1)from=i;
+  if(next&&x.s===next[0]&&x.a===next[1]&&to===list.length)to=i;
+ });
+ if(from===-1){el("examError").style.display="block";el("examError").textContent="⏳ جار تحميل القرآن...";examWords=[];return}
+ examAyahs=list.slice(from,to);buildExamWords(examAyahs);examIdx=0;examFrozen=false;
+ el("examStatus").textContent="الجزء "+juz+": "+examAyahs.length+" آية، "+examWords.length+" كلمة";
+}
+function locateFree(words){
+ if(words.length<3)return false;
+ if(!wordIndex){
+  wordIndex={};
+  examWords.forEach(function(w,i){(wordIndex[w.norm]=wordIndex[w.norm]||[]).push(i)});
+ }
+ var byStart={};
+ for(var offset=0;offset<Math.min(2,words.length);offset++){
+  (wordIndex[words[offset]]||[]).forEach(function(pos){
+   var start=pos-offset;if(start<0)return;
+   var score=0;
+   for(var i=0;i<words.length&&start+i<examWords.length;i++)
+    if(wordMatch(words[i],examWords[start+i].norm))score++;
+   if(!byStart[start]||score>byStart[start])byStart[start]=score;
+  });
+ }
+ var candidates=Object.keys(byStart).map(function(k){return{start:+k,score:byStart[k]}});
+ candidates.sort(function(a,b){return b.score-a.score});
+ if(!candidates.length)return false;
+ var best=candidates[0],second=candidates[1]||{score:0};
+ var confident=false;
+ if(words.length>=4&&best.score>=words.length-1&&best.score>second.score)confident=true;
+ if(words.length>=3&&best.score===words.length&&second.score<words.length)confident=true;
+ if(!confident){
+  if(best.score>=3){
+   var seen={},places=[];
+   candidates.forEach(function(c){
+    if(c.score<best.score||places.length>=6)return;
+    var w=examWords[c.start],k=w.s+":"+w.a;
+    if(!seen[k]){seen[k]=1;places.push(surahName(w.s)+" "+w.a);}
+   });
+   var box=el("examCorrect");box.style.display="block";
+   box.innerHTML="🔍 متشابهات، أكمل حتى أميزها:<br><small>"+places.join("، ")+"</small>";
+  }
+  return false;
+ }
+ examIdx=best.start;examStartIdx=best.start;freeSearching=false;examFrozen=false;freeBuffer=[];
+ var w=examWords[best.start];
+ var box2=el("examCorrect");box2.style.display="block";
+ box2.innerHTML="📍 وجدتها: <b>"+surahName(w.s)+" - الآية "+w.a+"</b><br>أكمل، أنا معك";
+ setSignal("ok");examProgress();
+ return true;
+}
+function toggleExam(){examActive?finishExam(false):startExam()}
+function resetSilence(){
+ clearTimeout(silenceTimer);
+ if(!examActive||prompting||freeSearching)return;
+ silenceTimer=setTimeout(promptWords,5000);
+}
+function playNextWordAudio(done){
+ var w=examWords[examIdx];if(!w)return done();
+ var start=examIdx,totalChars=0,beforeChars=0;
+ while(start>0&&examWords[start-1].s===w.s&&examWords[start-1].a===w.a)start--;
+ for(var i=start;i<examWords.length&&examWords[i].s===w.s&&examWords[i].a===w.a;i++){
+  if(i<examIdx)beforeChars+=examWords[i].display.length+1;
+  totalChars+=examWords[i].display.length+1;
+ }
+ var fraction=totalChars?beforeChars/totalChars:0;
+ player.src=ayahAudioUrl(w.s,w.a);
+ player.onloadedmetadata=function(){
+  var dur=player.duration||0;
+  try{player.currentTime=Math.max(0,dur*fraction-0.15)}catch(e){}
+  player.play().catch(function(){});
+  setTimeout(function(){player.pause();done()},Math.min(6000,Math.max(2000,dur*(1-fraction)*1000)));
+ };
+ player.onerror=function(){done()};
+ player.load();
+}
+function promptWords(){
+ if(!examActive||freeSearching||examIdx>=examWords.length)return;
+ prompting=true;setSignal("wait");
+ var words=examWords.slice(examIdx,examIdx+3);
+ var text=words.map(function(w){return w.display}).join(" ");
+ var box=el("examCorrect");box.style.display="block";
+ box.innerHTML="🔊 أكمل عند:<br><span class='nextWord'>"+text+"</span>"+
+  "<br><small>"+surahName(words[0].s)+" - الآية "+words[0].a+"</small>";
+ stopListening();
+ playNextWordAudio(function(){
+  prompting=false;
+  if(examActive){startListening();resetSilence();}
+ });
+}
+function showCorrectLine(extra){
+ var end=Math.min(examWords.length,examIdx+(extra||0));
+ if(end<=0){el("examHeard").textContent="";return}
+ el("examHeard").textContent="✍️ "+examWords.slice(Math.max(0,end-6),end).map(function(w){return w.display}).join(" ");
+}
+function isAlreadyRead(words){
+ for(var back=1;back<=12&&examIdx-back>=0;back++){
+  var score=0;
+  for(var i=0;i<words.length&&examIdx-back+i<examWords.length;i++)
+   if(wordMatch(words[i],examWords[examIdx-back+i].norm))score++;
+  if(score===words.length&&back<=words.length)return true;
+ }
+ return false;
+}
+function displayHeard(text){
+ if(prompting)return;
+ var raw=heardWords(text);
+ if(!raw.length)return;
+ if(freeSearching){
+  var all=freeBuffer.concat(raw);
+  if(locateFree(all))showCorrectLine(all.length);
+  else setSignal("wait");
+  return;
+ }
+ if(isAlreadyRead(raw)){setSignal("ok");return;}
+ var best=0,bestOffset=0;
+ for(var offset=0;offset<raw.length;offset++){
+  if(!examWords[examIdx]||!wordMatch(raw[offset],examWords[examIdx].norm))continue;
+  var count=0;
+  while(offset+count<raw.length&&examWords[examIdx+count]&&
+        wordMatch(raw[offset+count],examWords[examIdx+count].norm))count++;
+  if(count>best){best=count;bestOffset=offset;}
+ }
+ showCorrectLine(best);
+ var rest=raw.slice(bestOffset+best);
+ var expectedNext=examWords[examIdx+best];
+ if(rest.length===1&&expectedNext&&
+    (expectedNext.norm.indexOf(rest[0])===0||rest[0].indexOf(expectedNext.norm)===0))
+  rest=[];
+ if(best>0&&!rest.length){examFrozen=false;setSignal("ok");}
+ else if(rest.length&&rest[0].length>=3){
+  setSignal("bad");
+  if(navigator.vibrate)navigator.vibrate(150);
+ }
+}
+function startExam(){
+ var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){el("examError").style.display="block";el("examError").textContent="⚠️ افتح البرنامج في كروم";return}
+ updateExam();if(!examWords.length)return;
+ stopHifz();player.pause();
+ examActive=true;examIdx=0;examStartIdx=0;examErrors=[];examFrozen=false;prompting=false;freeBuffer=[];
+ examFreeMode=examMode()==="free";
+ freeSearching=examFreeMode;
+ el("examResult").innerHTML="";el("examCorrect").style.display="none";el("examHeard").textContent="";
+ el("examBtn").textContent="⏹ إنهاء الامتحان";el("examBtn").classList.add("micOn");
+ el("micBars").classList.add("on");setSignal("wait");
+ recognition=new SR();recognition.lang="ar-SA";recognition.continuous=true;recognition.interimResults=true;
+ recognition.onspeechstart=function(){micSpeaking()};
+ recognition.onresult=function(ev){
+  if(prompting)return;
+  micSpeaking();
+  for(var i=ev.resultIndex;i<ev.results.length;i++){
+   var text=ev.results[i][0].transcript.trim();
+   if(text)resetSilence();
+   displayHeard(text);
+   if(ev.results[i].isFinal)processHeard(text);
+  }
+ };
+ recognition.onerror=function(ev){if(ev.error==="not-allowed"){el("examError").style.display="block";el("examError").textContent="⚠️ اسمح بالميكروفون";finishExam(false)}};
+ recognition.onend=function(){examListening=false;if(examActive&&!prompting)startListening()};
+ startListening();examProgress();resetSilence();
+}
+function startListening(){if(recognition&&!examListening&&examActive){try{recognition.start();examListening=true}catch(e){}}}
+function stopListening(){if(recognition&&examListening){try{recognition.stop()}catch(e){}}examListening=false}
+function examProgress(){
+ if(!examActive)return;
+ if(freeSearching){el("examStatus").textContent="🔍 تلاوة حرة: اتل أي آية وسأجدها";return;}
+ var w=examWords[Math.min(examIdx,examWords.length-1)];
+ el("examStatus").textContent=(examFrozen?"⏸ متوقف عند آخر كلمة صحيحة، ":"🎤 ")+surahName(w.s)+" الآية "+w.a+"، الأخطاء: "+examErrors.length;
+}
+function checkSurahEnd(prevSurah){
+ if(!examFreeMode||freeSearching)return false;
+ var nextW=examWords[examIdx];
+ if(nextW&&nextW.s===prevSurah)return false;
+ freeSearching=true;freeBuffer=[];clearTimeout(silenceTimer);setSignal("ok");
+ var box=el("examCorrect");box.style.display="block";
+ box.innerHTML="✅ أتممت <b>"+surahName(prevSurah)+"</b>، بارك الله فيك<br>اتل سورة أخرى وسأجدها، أو أنه الامتحان";
+ el("examStatus").textContent="أتممت "+surahName(prevSurah);
+ return true;
+}
+function processHeard(heard){
+ var words=heardWords(heard);
+ if(!words.length||examIdx>=examWords.length)return;
+ if(freeSearching){
+  var all=freeBuffer.concat(words);
+  if(locateFree(all)){processHeard(all.join(" "));}
+  else freeBuffer=all.slice(-10);
+  return;
+ }
+ if(isAlreadyRead(words))return;
+ var prevSurah=examWords[examIdx].s;
+ var bestStart=examIdx,bestScore=-1;
+ var hi=Math.min(examWords.length-1,examIdx+12);
+ for(var start=examIdx;start<=hi;start++){
+  if(examWords[start].s!==prevSurah)break;
+  var score=0;
+  for(var i=0;i<words.length&&start+i<examWords.length;i++)
+   if(wordMatch(words[i],examWords[start+i].norm))score++;
+  score-=(start-examIdx)*0.5;
+  if(score>bestScore){bestScore=score;bestStart=start;}
+ }
+ if(bestScore<Math.ceil(words.length/2)){
+  if(!examFrozen){
+   examFrozen=true;
+   var exp0=examWords[examIdx];
+   examErrors.push({expected:exp0.display,heard:words[0],s:exp0.s,a:exp0.a});
+  }
+  showFrozen();examProgress();return;
+ }
+ examFrozen=false;
+ var firstError=null;
+ for(var p=examIdx;p<bestStart;p++){
+  var skipped=examWords[p];
+  var errS={expected:skipped.display,heard:"(تجاوزتها)",s:skipped.s,a:skipped.a};
+  examErrors.push(errS);
+  if(!firstError)firstError=errS;
+ }
+ var used=0;
+ for(var i=0;i<words.length&&bestStart+i<examWords.length;i++){
+  var expected=examWords[bestStart+i];
+  if(expected.s!==prevSurah)break;
+  used++;
+  if(!wordMatch(words[i],expected.norm)){
+   var err={expected:expected.display,heard:words[i],s:expected.s,a:expected.a};
+   examErrors.push(err);
+   if(!firstError)firstError=err;
+  }
+ }
+ examIdx=Math.max(examIdx,Math.min(examWords.length,bestStart+used));
+ showCorrectLine(0);
+ if(checkSurahEnd(prevSurah))return;
+ if(firstError)showError(firstError);
+ else{el("examCorrect").style.display="none";setSignal("ok");}
+ examIdx>=examWords.length?finishExam(true):examProgress();
+}
+function showFrozen(){
+ setSignal("bad");
+ var last=examWords[examIdx-1],nextW=examWords[examIdx];
+ showCorrectLine(0);
+ var box=el("examCorrect");box.style.display="block";
+ box.innerHTML="⏸ توقفت عند آخر كلمة صحيحة:"+
+  (last?"<br><span class='lastWord'>"+last.display+"</span>":"<br>لم تبدأ بعد")+
+  (nextW?"<br><b>أكمل عند:</b> <span class='nextWord'>"+nextW.display+"</span>"+
+   "<br><small>"+surahName(nextW.s)+" - الآية "+nextW.a+"</small>":"");
+ if(navigator.vibrate)navigator.vibrate(200);
+}
+function showError(firstError){
+ setSignal("bad");
+ var nextW=examWords[examIdx];
+ var box=el("examCorrect");box.style.display="block";
+ box.innerHTML="خطأ في "+surahName(firstError.s)+" الآية "+firstError.a+
+  ": قلت «"+firstError.heard+"» والصواب <span class='hl2'>"+firstError.expected+"</span>"+
+  (nextW?"<br><b>أكمل عند:</b> <span class='nextWord'>"+nextW.display+"</span>":"");
+ if(navigator.vibrate)navigator.vibrate(200);
+}
+function finishExam(completed){
+ if(!examActive)return;
+ examActive=false;prompting=false;freeSearching=false;
+ clearTimeout(silenceTimer);stopListening();player.pause();
+ el("examBtn").textContent="🎤 بدء الامتحان";el("examBtn").classList.remove("micOn");
+ el("micBars").classList.remove("on","speaking");setSignal("wait");
+ el("examSignalText").textContent="انتهى الامتحان";
+ el("examCorrect").style.display="none";
+ var done=Math.max(0,examIdx-examStartIdx);
+ var score=Math.max(0,Math.round((Math.max(done,1)-examErrors.length)*100/Math.max(done,1)));
+ var h='<div class="card"><h3>'+(completed?"✅ أتممت":"⏹ انتهى الامتحان")+"</h3>"+
+  "<p><b>النتيجة: "+score+"%</b></p><p>قرأت "+done+" كلمة، والأخطاء: "+examErrors.length+"</p>";
+ h+=examErrors.length?examErrors.map(function(e,i){
+  return "<p>"+(i+1)+". في "+surahName(e.s)+" الآية "+e.a+": قلت «"+e.heard+"» والصواب «<span class='hl2'>"+e.expected+"</span>»</p>";
+ }).join(""):"<p>بلا أخطاء، بارك الله فيك</p>";
+ el("examResult").innerHTML=h+"</div>";
+ el("examStatus").textContent="انتهى الامتحان، النتيجة "+score+"%";
+}
+function stopExam(){if(examActive)finishExam(false)}
+el("surahSearch").addEventListener("input",renderSurahs);
+el("recitationSearch").addEventListener("input",renderRecitationSurahs);
+el("surahNamesList").innerHTML=NAMES.map(function(n){return '<option value="'+n+'">'}).join("");
+fillHifzSurahs();fillExamJuz();
+setFontSize(localStorage.getItem("ayahSize")||36);
+renderDonors();
+updateStatus();renderSurahs();renderReciters();renderRecitationSurahs();
+loadReciterServers();loadDownloaded();updateHifz();updateExam();
+idbGet("tafsir",function(v){if(v)tafsirData=v;updateStatus();autoDownload()});
+</script><script>
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script></body></html>

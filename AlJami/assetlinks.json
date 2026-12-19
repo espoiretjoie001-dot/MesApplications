@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.iridescent_florentine_b1b491.twa",
+        "sha256_cert_fingerprints": ["FE:44:49:20:20:BB:66:B6:24:B0:4D:8C:6E:EA:AA:AC:1D:BB:42:B8:A0:84:03:5C:EF:DE:C6:AF:39:BF:F1:CF"]
+      }
+    }]
