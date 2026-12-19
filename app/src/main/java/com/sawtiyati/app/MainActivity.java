@@ -48,35 +48,35 @@ public class MainActivity extends Activity {
          "دقيقة","ترتيب القائمة","تصاعدي","تنازلي","استئناف آخر موضع","آخر استماع",
          "صوتية","إعدادات جاهزة","ضبط يدوي","تعزيز الباس","إعادة تعيين","شغّل صوتية أولًا",
          "تطبيق هذه الواجهة","المجلد","المكتبة الحرة","ابحث في المكتبة الحرة","جارٍ البحث...",
-         "لا نتائج","جارٍ التحميل للتشغيل...","بدأ التحميل","ضغطة للتشغيل، ضغطة طويلة للتحميل"},
+         "لا نتائج","جارٍ التحميل للتشغيل...","بدأ التحميل","المكتبة الحرة: شغّل أو حمّل"},
         {"Mes Audios","Choisir le dossier audio","Rechercher dans le dossier","Son","Thème","Réglages","Langue",
          "Choisissez un audio","Retour","Vitesse","Répéter","Non","Tout","Un",
          "Lecture automatique","Activé","Désactivé","Avance / retour","secondes","Minuterie sommeil",
          "minutes","Tri de la liste","Croissant","Décroissant","Reprendre la position","Dernière écoute",
          "audios","Préréglages","Manuel","Renfort des basses","Réinitialiser","Lancez d'abord un audio",
          "Appliquer ce thème","Dossier","Bibliothèque libre","Rechercher dans la bibliothèque","Recherche...",
-         "Aucun résultat","Chargement...","Téléchargement commencé","Toucher : lire, long : télécharger"},
+         "Aucun résultat","Chargement...","Téléchargement commencé","Bibliothèque libre : lire ou télécharger"},
         {"My Audios","Choose audio folder","Search in folder","Sound","Theme","Settings","Language",
          "Choose an audio","Back","Speed","Repeat","Off","All","One",
          "Autoplay next","On","Off","Skip duration","seconds","Sleep timer",
          "minutes","List order","Ascending","Descending","Resume last position","Last played",
          "audios","Presets","Manual","Bass boost","Reset","Play an audio first",
          "Apply this theme","Folder","Free Library","Search the free library","Searching...",
-         "No results","Loading...","Download started","Tap to play, long tap to download"},
+         "No results","Loading...","Download started","Free library: play or download"},
         {"Mis Audios","Elegir carpeta de audio","Buscar en la carpeta","Sonido","Tema","Ajustes","Idioma",
          "Elige un audio","Volver","Velocidad","Repetir","No","Todo","Uno",
          "Reproducción automática","Activado","Desactivado","Salto","segundos","Temporizador",
          "minutos","Orden de la lista","Ascendente","Descendente","Reanudar posición","Último audio",
          "audios","Preajustes","Manual","Refuerzo de graves","Restablecer","Reproduce un audio primero",
          "Aplicar este tema","Carpeta","Biblioteca libre","Buscar en la biblioteca","Buscando...",
-         "Sin resultados","Cargando...","Descarga iniciada","Toca para reproducir, largo para descargar"},
+         "Sin resultados","Cargando...","Descarga iniciada","Biblioteca libre: reproducir o descargar"},
         {"Imsliwen-iw","Fren aslag n yimsliwen","Nadi deg uslag","Imesli","Aneɣmis","Iɣewwaren","Tutlayt",
          "Fren imesli","Uɣal","Tazzla","Ales","Ala","Akk","Yiwen",
          "Aselkem awurman","Yermed","Yemdel","Tanzagt n usikel","tisinin","Asrag n yiḍes",
          "tidqiqin","Amizzwer n tebdart","S ufella","S wadda","Ales anida teḥbes","Anida tesliḍ aneggaru",
          "imsliwen","Iɣewwaren iḥeḍren","S ufus","Anerni n bass","Ales iɣewwaren","Selkem imesli d amezwaru",
          "Ssexdem aneɣmis-a","Aslag","Taseddart tilellit","Nadi deg tseddart","La inadi...",
-         "Ulac igemmaḍ","La isali...","Asider yebda","Sit i uselkem, sit aɣezfan i usider"}
+         "Ulac igemmaḍ","La isali...","Asider yebda","Taseddart tilellit: selkem neɣ sider"}
     };
     int lang() { return prefs.getInt("lang", 0); }
     String t(int i) { return L[lang()][i]; }
@@ -137,6 +137,21 @@ public class MainActivity extends Activity {
                         tr.close();
                         c.drawPath(tr, p);
                     }
+                    break;
+                case "download":
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6*u);
+                    c.drawLine(cx, cy - 30*u, cx, cy + 12*u, p);
+                    Path dl = new Path();
+                    dl.moveTo(cx - 18*u, cy - 4*u);
+                    dl.lineTo(cx, cy + 16*u);
+                    dl.lineTo(cx + 18*u, cy - 4*u);
+                    c.drawPath(dl, p);
+                    Path tray = new Path();
+                    tray.moveTo(cx - 28*u, cy + 14*u);
+                    tray.lineTo(cx - 28*u, cy + 30*u);
+                    tray.lineTo(cx + 28*u, cy + 30*u);
+                    tray.lineTo(cx + 28*u, cy + 14*u);
+                    c.drawPath(tray, p);
                     break;
                 case "next": case "prev": {
                     float dir = type.equals("next") ? 1 : -1;
@@ -580,24 +595,36 @@ public class MainActivity extends Activity {
         libAdapter = new ArrayAdapter<String>(this,
                 android.R.layout.simple_list_item_1, libTitles) {
             @Override public View getView(int pos, View convert, ViewGroup parent) {
+                LinearLayout row = new LinearLayout(MainActivity.this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(10, 24, 10, 24);
                 TextView tv = new TextView(MainActivity.this);
                 tv.setText(libTitles.get(pos));
                 tv.setTextColor(fg());
                 tv.setTextSize(textSize(16));
-                tv.setPadding(10, 34, 10, 34);
                 tv.setMaxLines(2);
                 tv.setEllipsize(TextUtils.TruncateAt.END);
-                return tv;
+                tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+                row.addView(tv);
+                IconView play = icon("play", 115);
+                play.filled = true;
+                play.setOnClickListener(v -> openLibraryItem(pos, false));
+                row.addView(play);
+                IconView dl = icon("download", 115);
+                dl.setBackground(rounded(bg(), 36));
+                LinearLayout.LayoutParams dlp =
+                    new LinearLayout.LayoutParams(115, 115);
+                dlp.setMargins(16, 0, 0, 0);
+                dl.setLayoutParams(dlp);
+                dl.setOnClickListener(v -> openLibraryItem(pos, true));
+                row.addView(dl);
+                return row;
             }
         };
         list.setAdapter(libAdapter);
         root.addView(list);
         go.setOnClickListener(v -> searchLibrary(query.getText().toString().trim()));
-        list.setOnItemClickListener((p, v, pos, id) -> openLibraryItem(pos, false));
-        list.setOnItemLongClickListener((p, v, pos, id) -> {
-            openLibraryItem(pos, true);
-            return true;
-        });
         return root;
     }
     void searchLibrary(String q) {
