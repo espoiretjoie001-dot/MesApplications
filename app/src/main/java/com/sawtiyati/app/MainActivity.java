@@ -2,7 +2,7 @@ package com.sawtiyati.app;
 import android.app.Activity;
 import android.content.*;
 import android.database.Cursor;
-import android.graphics.Color;
+import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.media.*;
 import android.media.audiofx.*;
@@ -22,16 +22,16 @@ public class MainActivity extends Activity {
     Equalizer eq;
     BassBoost bass;
     Handler handler = new Handler();
-    TextView nowText, timeText, folderText;
-    SeekBar seekBar;
-    Button playBtn;
-    LinearLayout mainView, settingsView, eqView, themeView;
+    TextView nowText, timeText, folderText, nowText2, timeText2;
+    SeekBar seekBar, seekBar2;
+    Button playBtn, playBtn2;
+    LinearLayout mainView, settingsView, eqView, themeView, playerView;
+    CassetteView cassette;
     SharedPreferences prefs;
     int current = -1;
     boolean seeking = false;
     Runnable sleepRunnable;
 
-    // الواجهات: الاسم، الخلفية، النص، اللون الرئيسي، رمز العنوان
     String[] themeNames = {"رجالي 🧔", "نسائي 🌸", "أطفال 🧸", "كلاسيكي 📻", "طبيعة 🌿", "ليلي 🌙"};
     String[] themeBg    = {"#0F172A", "#FFF0F5", "#FFF9DB", "#F5EFE0", "#E8F5E9", "#1A102E"};
     String[] themeFg    = {"#FFFFFF", "#7A1F3D", "#333333", "#3E2723", "#1B4332", "#EDE7FF"};
@@ -79,27 +79,100 @@ public class MainActivity extends Activity {
         int s = ms / 1000;
         return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
+    void setPlayText(String t) {
+        if (playBtn != null) playBtn.setText(t);
+        if (playBtn2 != null) playBtn2.setText(t);
+    }
+
+    // ---------- الكاسيت ----------
+    class CassetteView extends View {
+        float angle = 0;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        CassetteView() { super(MainActivity.this); }
+        @Override protected void onDraw(Canvas c) {
+            super.onDraw(c);
+            float w = getWidth(), h = getHeight();
+            // جسم الكاسيت
+            p.setColor(accent());
+            c.drawRoundRect(10, 10, w - 10, h - 10, 50, 50, p);
+            // الملصق
+            p.setColor(Color.WHITE);
+            c.drawRoundRect(50, 50, w - 50, h - 140, 40, 40, p);
+            // نافذة الشريط
+            p.setColor(Color.parseColor("#222222"));
+            float wy = h * 0.30f;
+            c.drawRoundRect(w * 0.14f, wy, w * 0.86f, wy + h * 0.24f, 60, 60, p);
+            // البكرتان
+            drawReel(c, w * 0.32f, wy + h * 0.12f, h * 0.10f);
+            drawReel(c, w * 0.68f, wy + h * 0.12f, h * 0.10f);
+            // خط الشريط بينهما
+            p.setColor(Color.parseColor("#5D4037"));
+            p.setStrokeWidth(10);
+            c.drawLine(w * 0.32f, wy + h * 0.12f, w * 0.68f, wy + h * 0.12f, p);
+            // الجزء السفلي
+            p.setColor(Color.parseColor("#00000033"));
+            Path path = new Path();
+            path.moveTo(w * 0.18f, h - 20);
+            path.lineTo(w * 0.30f, h - 130);
+            path.lineTo(w * 0.70f, h - 130);
+            path.lineTo(w * 0.82f, h - 20);
+            path.close();
+            c.drawPath(path, p);
+            // براغي الزوايا
+            p.setColor(Color.WHITE);
+            float[][] screws = {{45,45},{w-45,45},{45,h-45},{w-45,h-45}};
+            for (float[] s : screws) c.drawCircle(s[0], s[1], 14, p);
+        }
+        void drawReel(Canvas c, float cx, float cy, float r) {
+            p.setColor(Color.WHITE);
+            c.drawCircle(cx, cy, r, p);
+            p.setColor(Color.parseColor("#333333"));
+            for (int i = 0; i < 6; i++) {
+                double a = Math.toRadians(angle + i * 60);
+                float x = cx + (float) Math.cos(a) * r * 0.62f;
+                float y = cy + (float) Math.sin(a) * r * 0.62f;
+                c.drawCircle(x, y, r * 0.20f, p);
+            }
+            p.setColor(accent());
+            c.drawCircle(cx, cy, r * 0.25f, p);
+        }
+    }
+
+    void animateCassette() {
+        handler.postDelayed(() -> {
+            if (cassette != null && playerView.getVisibility() == View.VISIBLE
+                    && player != null && player.isPlaying()) {
+                cassette.angle += 5;
+                cassette.invalidate();
+            }
+            animateCassette();
+        }, 50);
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
         FrameLayout frame = new FrameLayout(this);
         mainView = buildMain();
+        playerView = buildPlayer();
         settingsView = buildSettings();
         eqView = buildEq();
         themeView = buildThemes();
+        playerView.setVisibility(View.GONE);
         settingsView.setVisibility(View.GONE);
         eqView.setVisibility(View.GONE);
         themeView.setVisibility(View.GONE);
-        frame.addView(mainView); frame.addView(settingsView);
-        frame.addView(eqView); frame.addView(themeView);
+        frame.addView(mainView); frame.addView(playerView);
+        frame.addView(settingsView); frame.addView(eqView); frame.addView(themeView);
         setContentView(frame);
+        animateCassette();
         String saved = prefs.getString("folder", null);
         if (saved != null) loadFolder(Uri.parse(saved));
     }
 
     void show(LinearLayout v) {
         mainView.setVisibility(v == mainView ? View.VISIBLE : View.GONE);
+        playerView.setVisibility(v == playerView ? View.VISIBLE : View.GONE);
         settingsView.setVisibility(v == settingsView ? View.VISIBLE : View.GONE);
         eqView.setVisibility(v == eqView ? View.VISIBLE : View.GONE);
         themeView.setVisibility(v == themeView ? View.VISIBLE : View.GONE);
@@ -123,15 +196,17 @@ public class MainActivity extends Activity {
 
     LinearLayout buildMain() {
         LinearLayout root = page();
-
         LinearLayout top = new LinearLayout(this);
         TextView title = label(themeIcon[theme()] + " صوتياتي", 24);
         title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-        Button eqBtn = btn("🎚️"); eqBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        Button eqBtn = btn("الصوت");
+        eqBtn.setLayoutParams(new LinearLayout.LayoutParams(200, -2));
         eqBtn.setOnClickListener(v -> { refreshEq(); show(eqView); });
-        Button themeBtn = btn("🎨"); themeBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        Button themeBtn = btn("🎨");
+        themeBtn.setLayoutParams(new LinearLayout.LayoutParams(140, -2));
         themeBtn.setOnClickListener(v -> show(themeView));
-        Button setBtn = btn("⚙️"); setBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, -2));
+        Button setBtn = btn("⚙️");
+        setBtn.setLayoutParams(new LinearLayout.LayoutParams(140, -2));
         setBtn.setOnClickListener(v -> show(settingsView));
         top.addView(title); top.addView(eqBtn); top.addView(themeBtn); top.addView(setBtn);
         root.addView(top);
@@ -178,30 +253,91 @@ public class MainActivity extends Activity {
         row.addView(prevBtn); row.addView(playBtn); row.addView(nextBtn);
         root.addView(row);
 
-        LinearLayout row2 = new LinearLayout(this);
-        Button backBtn = btn("⏪ ترجيع");
-        Button fwdBtn = btn("تقديم ⏩");
-        row2.addView(backBtn); row2.addView(fwdBtn);
-        root.addView(row2);
-
-        list.setOnItemClickListener((p, v, pos, id) -> play(pos, 0));
+        list.setOnItemClickListener((p, v, pos, id) -> { play(pos, 0); show(playerView); });
+        nowText.setOnClickListener(v -> { if (current >= 0) show(playerView); });
         playBtn.setOnClickListener(v -> toggle());
         nextBtn.setOnClickListener(v -> { if (current + 1 < uris.size()) play(current + 1, 0); });
         prevBtn.setOnClickListener(v -> { if (current > 0) play(current - 1, 0); });
-        backBtn.setOnClickListener(v -> skip(-1));
-        fwdBtn.setOnClickListener(v -> skip(1));
         search.addTextChangedListener(new TextWatcher() {
             public void afterTextChanged(Editable s) { filter(s.toString()); }
             public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
             public void onTextChanged(CharSequence s, int a, int c, int d) {}
         });
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        seekBar.setOnSeekBarChangeListener(seekListener());
+        return root;
+    }
+
+    SeekBar.OnSeekBarChangeListener seekListener() {
+        return new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int p, boolean u) {
                 if (u && player != null) player.seekTo(p);
             }
             public void onStartTrackingTouch(SeekBar sb) { seeking = true; }
             public void onStopTrackingTouch(SeekBar sb) { seeking = false; }
+        };
+    }
+
+    // ---------- شاشة التشغيل ----------
+    LinearLayout buildPlayer() {
+        LinearLayout root = page();
+
+        Button backBtn = btn("⬅ القائمة");
+        backBtn.setLayoutParams(new LinearLayout.LayoutParams(260, -2));
+        backBtn.setOnClickListener(v -> show(mainView));
+        root.addView(backBtn);
+
+        cassette = new CassetteView();
+        cassette.setLayoutParams(new LinearLayout.LayoutParams(-1, 620));
+        root.addView(cassette);
+
+        nowText2 = label("اختر صوتية", 20);
+        root.addView(nowText2);
+
+        seekBar2 = new SeekBar(this);
+        seekBar2.setOnSeekBarChangeListener(seekListener());
+        root.addView(seekBar2);
+
+        timeText2 = label("0:00 / 0:00", 15);
+        root.addView(timeText2);
+
+        LinearLayout row = new LinearLayout(this);
+        Button prevBtn = btn("⏮");
+        Button backSkip = btn("⏪");
+        playBtn2 = btn("▶ تشغيل");
+        Button fwdSkip = btn("⏩");
+        Button nextBtn = btn("⏭");
+        row.addView(prevBtn); row.addView(backSkip); row.addView(playBtn2);
+        row.addView(fwdSkip); row.addView(nextBtn);
+        root.addView(row);
+
+        LinearLayout row2 = new LinearLayout(this);
+        Button eqBtn = btn("🎚️ الصوت");
+        eqBtn.setOnClickListener(v -> { refreshEq(); show(eqView); });
+        Button speedBtn = btn("السرعة " + prefs.getFloat("speed", 1f) + "x");
+        speedBtn.setOnClickListener(v -> {
+            float[] speeds = {0.75f, 1f, 1.25f, 1.5f, 2f};
+            float cur = prefs.getFloat("speed", 1f); int i = 0;
+            for (int j = 0; j < speeds.length; j++) if (speeds[j] == cur) i = j;
+            float next = speeds[(i + 1) % speeds.length];
+            prefs.edit().putFloat("speed", next).apply();
+            applySpeed();
+            speedBtn.setText("السرعة " + next + "x");
         });
+        String[] repeats = {"تكرار: إيقاف", "تكرار: الكل 🔁", "تكرار: واحدة 🔂"};
+        Button repeatBtn = btn(repeats[prefs.getInt("repeat", 0)]);
+        repeatBtn.setOnClickListener(v -> {
+            int next = (prefs.getInt("repeat", 0) + 1) % 3;
+            prefs.edit().putInt("repeat", next).apply();
+            repeatBtn.setText(repeats[next]);
+        });
+        row2.addView(eqBtn); row2.addView(speedBtn); row2.addView(repeatBtn);
+        root.addView(row2);
+
+        playBtn2.setOnClickListener(v -> toggle());
+        nextBtn.setOnClickListener(v -> { if (current + 1 < uris.size()) play(current + 1, 0); });
+        prevBtn.setOnClickListener(v -> { if (current > 0) play(current - 1, 0); });
+        backSkip.setOnClickListener(v -> skip(-1));
+        fwdSkip.setOnClickListener(v -> skip(1));
         return root;
     }
 
@@ -276,7 +412,6 @@ public class MainActivity extends Activity {
             refreshEq();
         });
         root.addView(onBtn);
-
         if (eq == null) {
             root.addView(label("شغّل صوتية أولًا لتفعيل الإيكولايزر", 16));
         } else {
@@ -329,7 +464,6 @@ public class MainActivity extends Activity {
                 public void onStopTrackingTouch(SeekBar s) {}
             });
             root.addView(bassSb);
-
             Button reset = fullBtn("إعادة تعيين (مسطّح)");
             reset.setOnClickListener(v -> {
                 for (short i = 0; i < eq.getNumberOfBands(); i++) eq.setBandLevel(i, (short) 0);
@@ -340,7 +474,7 @@ public class MainActivity extends Activity {
             root.addView(reset);
         }
         Button back = fullBtn("⬅ رجوع");
-        back.setOnClickListener(v -> show(mainView));
+        back.setOnClickListener(v -> show(current >= 0 ? playerView : mainView));
         root.addView(back);
         return scrollPage(root);
     }
@@ -362,9 +496,7 @@ public class MainActivity extends Activity {
     LinearLayout buildSettings() {
         LinearLayout root = page();
         root.addView(label("⚙️ الإعدادات", 24));
-
         settingRow(root, "🎨 الواجهة", themeNames[theme()], v -> show(themeView));
-
         float[] speeds = {0.75f, 1f, 1.25f, 1.5f, 2f};
         settingRow(root, "سرعة التشغيل", prefs.getFloat("speed", 1f) + "x", v -> {
             float cur = prefs.getFloat("speed", 1f); int i = 0;
@@ -410,7 +542,6 @@ public class MainActivity extends Activity {
             prefs.edit().putBoolean("resume", !prefs.getBoolean("resume", true)).apply();
             refreshSettings();
         });
-
         Button back = fullBtn("⬅ رجوع");
         back.setOnClickListener(v -> show(mainView));
         root.addView(back);
@@ -429,7 +560,7 @@ public class MainActivity extends Activity {
         if (minutes > 0) {
             sleepRunnable = () -> {
                 if (player != null && player.isPlaying()) {
-                    player.pause(); playBtn.setText("▶ تشغيل");
+                    player.pause(); setPlayText("▶ تشغيل");
                 }
             };
             handler.postDelayed(sleepRunnable, minutes * 60_000L);
@@ -484,7 +615,7 @@ public class MainActivity extends Activity {
                         String docId = c.getString(0), name = c.getString(1), mime = c.getString(2);
                         if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) stack.push(docId);
                         else if (name != null && isAudio(name, mime)) {
-                            allNames.add(name);
+                            allNames.add(name.replaceAll("\\.[^.]+$", ""));
                             allUris.add(DocumentsContract.buildDocumentUriUsingTree(tree, docId));
                         }
                     }
@@ -504,8 +635,9 @@ public class MainActivity extends Activity {
         ArrayList<String> sn = new ArrayList<>();
         for (int i : idx) { sn.add(allNames.get(i)); su.add(allUris.get(i)); }
         allNames = sn; allUris = su;
-        folderText.setText("المجلد: " + Uri.decode(tree.getLastPathSegment())
-            + "  •  " + allNames.size() + " صوتية");
+        String fn = Uri.decode(tree.getLastPathSegment());
+        if (fn.contains(":")) fn = fn.substring(fn.indexOf(':') + 1);
+        folderText.setText("المجلد: " + fn + "  •  " + allNames.size() + " صوتية");
         filter("");
         if (prefs.getBoolean("resume", true)) {
             String lastName = prefs.getString("lastName", null);
@@ -535,8 +667,10 @@ public class MainActivity extends Activity {
             player.start();
             applySpeed();
             nowText.setText(names.get(pos));
-            playBtn.setText("⏸ إيقاف");
+            nowText2.setText(names.get(pos));
+            setPlayText("⏸ إيقاف");
             seekBar.setMax(player.getDuration());
+            seekBar2.setMax(player.getDuration());
             prefs.edit().putString("lastName", names.get(pos)).apply();
             tick();
         } catch (Exception e) {
@@ -547,11 +681,11 @@ public class MainActivity extends Activity {
         int repeat = prefs.getInt("repeat", 0);
         if (repeat == 2) { play(current, 0); return; }
         if (!prefs.getBoolean("autoplay", true) && repeat == 0) {
-            playBtn.setText("▶ تشغيل"); return;
+            setPlayText("▶ تشغيل"); return;
         }
         if (current + 1 < uris.size()) play(current + 1, 0);
         else if (repeat == 1 && !uris.isEmpty()) play(0, 0);
-        else playBtn.setText("▶ تشغيل");
+        else setPlayText("▶ تشغيل");
     }
     void toggle() {
         if (player == null) {
@@ -565,12 +699,12 @@ public class MainActivity extends Activity {
         }
         if (player.isPlaying()) {
             player.pause();
-            playBtn.setText("▶ تشغيل");
+            setPlayText("▶ تشغيل");
             savePosition();
         } else {
             player.start();
             applySpeed();
-            playBtn.setText("⏸ إيقاف");
+            setPlayText("⏸ إيقاف");
             tick();
         }
     }
@@ -581,8 +715,13 @@ public class MainActivity extends Activity {
     void tick() {
         handler.postDelayed(() -> {
             if (player != null) {
-                if (!seeking) seekBar.setProgress(player.getCurrentPosition());
-                timeText.setText(fmt(player.getCurrentPosition()) + " / " + fmt(player.getDuration()));
+                if (!seeking) {
+                    seekBar.setProgress(player.getCurrentPosition());
+                    seekBar2.setProgress(player.getCurrentPosition());
+                }
+                String t = fmt(player.getCurrentPosition()) + " / " + fmt(player.getDuration());
+                timeText.setText(t);
+                timeText2.setText(t);
                 savePosition();
                 if (player.isPlaying()) tick();
             }
@@ -591,5 +730,15 @@ public class MainActivity extends Activity {
     @Override protected void onPause() {
         super.onPause();
         savePosition();
+    }
+    @Override public void onBackPressed() {
+        if (playerView.getVisibility() == View.VISIBLE
+                || settingsView.getVisibility() == View.VISIBLE
+                || eqView.getVisibility() == View.VISIBLE
+                || themeView.getVisibility() == View.VISIBLE) {
+            show(mainView);
+        } else {
+            super.onBackPressed();
+        }
     }
 }
