@@ -1,4 +1,3 @@
-import android.webkit.*;
 package com.sawtiyati.app;
 import android.*;
 import android.app.Activity;
@@ -14,6 +13,7 @@ import android.os.*;
 import android.provider.DocumentsContract;
 import android.text.*;
 import android.view.*;
+import android.webkit.*;
 import android.widget.*;
 import java.util.*;
 
@@ -27,45 +27,46 @@ public class MainActivity extends Activity {
     TextView nowText, timeText, folderText, nowText2, timeText2;
     SeekBar seekBar, seekBar2;
     IconView playBtn, playBtn2;
-    LinearLayout mainView, settingsView, eqView, themeView, playerView, langView;
+    LinearLayout mainView, settingsView, eqView, themeView, playerView, langView, youtubeView;
+    WebView web;
     DiscView disc;
     SharedPreferences prefs;
     boolean seeking = false;
+    int previewTheme = -1;
     Runnable sleepRunnable;
 
-    // اللغات: عربية، فرنسية، إنجليزية، إسبانية، أمازيغية
     String[] langNames = {"العربية", "Français", "English", "Español", "Tamazight"};
-    // 0 العنوان 1 المجلد 2 بحث 3 الصوت 4 الواجهة 5 الإعدادات 6 اللغة
-    // 7 اختر صوتية 8 رجوع 9 السرعة 10 التكرار 11 إيقاف 12 الكل 13 واحدة
-    // 14 تشغيل التالية 15 مفعّل 16 معطّل 17 التقديم 18 ثانية 19 مؤقت النوم
-    // 20 دقيقة 21 الترتيب 22 تصاعدي 23 تنازلي 24 الاستئناف 25 آخر استماع
-    // 26 صوتية 27 جاهزة 28 يدوي 29 الباس 30 إعادة تعيين 31 شغّل أولا
     String[][] L = {
         {"صوتياتي","اختيار مجلد الصوتيات","بحث داخل المجلد","الصوت","الواجهة","الإعدادات","اللغة",
          "اختر صوتية للتشغيل","رجوع","السرعة","التكرار","إيقاف","الكل","واحدة",
          "تشغيل التالية تلقائيًا","مفعّل","معطّل","مدة التقديم والترجيع","ثانية","مؤقّت النوم",
          "دقيقة","ترتيب القائمة","تصاعدي","تنازلي","استئناف آخر موضع","آخر استماع",
-         "صوتية","إعدادات جاهزة","ضبط يدوي","تعزيز الباس","إعادة تعيين","شغّل صوتية أولًا"},
+         "صوتية","إعدادات جاهزة","ضبط يدوي","تعزيز الباس","إعادة تعيين","شغّل صوتية أولًا",
+         "تطبيق هذه الواجهة","المجلد"},
         {"Mes Audios","Choisir le dossier audio","Rechercher dans le dossier","Son","Thème","Réglages","Langue",
          "Choisissez un audio","Retour","Vitesse","Répéter","Non","Tout","Un",
          "Lecture automatique","Activé","Désactivé","Avance / retour","secondes","Minuterie sommeil",
          "minutes","Tri de la liste","Croissant","Décroissant","Reprendre la position","Dernière écoute",
-         "audios","Préréglages","Manuel","Renfort des basses","Réinitialiser","Lancez d'abord un audio"},
+         "audios","Préréglages","Manuel","Renfort des basses","Réinitialiser","Lancez d'abord un audio",
+         "Appliquer ce thème","Dossier"},
         {"My Audios","Choose audio folder","Search in folder","Sound","Theme","Settings","Language",
          "Choose an audio","Back","Speed","Repeat","Off","All","One",
          "Autoplay next","On","Off","Skip duration","seconds","Sleep timer",
          "minutes","List order","Ascending","Descending","Resume last position","Last played",
-         "audios","Presets","Manual","Bass boost","Reset","Play an audio first"},
+         "audios","Presets","Manual","Bass boost","Reset","Play an audio first",
+         "Apply this theme","Folder"},
         {"Mis Audios","Elegir carpeta de audio","Buscar en la carpeta","Sonido","Tema","Ajustes","Idioma",
          "Elige un audio","Volver","Velocidad","Repetir","No","Todo","Uno",
          "Reproducción automática","Activado","Desactivado","Salto","segundos","Temporizador",
          "minutos","Orden de la lista","Ascendente","Descendente","Reanudar posición","Último audio",
-         "audios","Preajustes","Manual","Refuerzo de graves","Restablecer","Reproduce un audio primero"},
+         "audios","Preajustes","Manual","Refuerzo de graves","Restablecer","Reproduce un audio primero",
+         "Aplicar este tema","Carpeta"},
         {"Imsliwen-iw","Fren aslag n yimsliwen","Nadi deg uslag","Imesli","Aneɣmis","Iɣewwaren","Tutlayt",
          "Fren imesli","Uɣal","Tazzla","Ales","Ala","Akk","Yiwen",
          "Aselkem awurman","Yermed","Yemdel","Tanzagt n usikel","tisinin","Asrag n yiḍes",
          "tidqiqin","Amizzwer n tebdart","S ufella","S wadda","Ales anida teḥbes","Anida tesliḍ aneggaru",
-         "imsliwen","Iɣewwaren iḥeḍren","S ufus","Anerni n bass","Ales iɣewwaren","Selkem imesli d amezwaru"}
+         "imsliwen","Iɣewwaren iḥeḍren","S ufus","Anerni n bass","Ales iɣewwaren","Selkem imesli d amezwaru",
+         "Ssexdem aneɣmis-a","Aslag"}
     };
     int lang() { return prefs.getInt("lang", 0); }
     String t(int i) { return L[lang()][i]; }
@@ -73,13 +74,13 @@ public class MainActivity extends Activity {
     String[] themeNames = {"داكن","وردي","أطفال","كلاسيكي","طبيعة",
                            "ليلي","خشبي","رخامي","جلدي","معدني"};
     String[] themeBg    = {"#0B1220","#FFF5F8","#FFFBEB","#FAF6EE","#F0F7F0",
-                           "#150E24","#7C4A21","#F4F4F5","#3E2716","#A8ADB5"};
+                           "#150E24","#6B421C","#F4F4F5","#33200F","#5B616B"};
     String[] themeCard  = {"#141E33","#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF",
-                           "#20153D","#40260F66","#80FFFFFF","#331A0D66","#59FFFFFF"};
+                           "#20153D","#B33A2410","#E6FFFFFF","#B31F1208","#40262B33"};
     String[] themeFg    = {"#F1F5F9","#831843","#292524","#44403C","#14532D",
-                           "#EDE9FE","#FFF7ED","#27272A","#FDE68A","#111827"};
+                           "#EDE9FE","#FFF7ED","#27272A","#FDE68A","#FFFFFF"};
     String[] themeAccent= {"#3B82F6","#EC4899","#F97316","#A16207","#16A34A",
-                           "#8B5CF6","#E8A33D","#57534E","#D97706","#1F2937"};
+                           "#8B5CF6","#E8A33D","#57534E","#D97706","#F59E0B"};
     int[] themeTexture  = {0,0,0,0,0,0,1,2,3,4};
 
     int theme() { return prefs.getInt("theme", 0); }
@@ -95,6 +96,7 @@ public class MainActivity extends Activity {
     class IconView extends View {
         String type;
         boolean playing = false, filled = false;
+        int colorOverride = 0, accentOverride = 0;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         IconView(String type) { super(MainActivity.this); this.type = type; }
         @Override protected void onDraw(Canvas c) {
@@ -103,10 +105,11 @@ public class MainActivity extends Activity {
             float u = Math.min(w, h) / 100f;
             if (filled) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(accent());
+                p.setColor(accentOverride != 0 ? accentOverride : accent());
                 c.drawCircle(cx, cy, Math.min(w, h) / 2 - 4, p);
             }
-            int col = filled ? Color.WHITE : fg();
+            int col = filled ? Color.WHITE
+                : (colorOverride != 0 ? colorOverride : fg());
             p.setColor(col);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
@@ -158,7 +161,8 @@ public class MainActivity extends Activity {
                     float[] ys = {cy - 8*u, cy + 12*u, cy - 16*u};
                     for (int i = 0; i < 3; i++) {
                         c.drawLine(xs[i], cy - 26*u, xs[i], cy + 26*u, p);
-                        p.setStyle(Paint.Style.FILL); p.setColor(bg());
+                        p.setStyle(Paint.Style.FILL);
+                        p.setColor(colorOverride != 0 ? Color.TRANSPARENT : bg());
                         c.drawCircle(xs[i], ys[i], 9*u, p);
                         p.setColor(col); p.setStyle(Paint.Style.STROKE);
                         c.drawCircle(xs[i], ys[i], 9*u, p);
@@ -208,6 +212,18 @@ public class MainActivity extends Activity {
                     c.drawOval(cx - 13*u, cy - 28*u, cx + 13*u, cy + 28*u, p);
                     c.drawLine(cx - 28*u, cy, cx + 28*u, cy, p);
                     break;
+                case "youtube":
+                    p.setStyle(Paint.Style.FILL);
+                    p.setColor(Color.parseColor("#FF0000"));
+                    c.drawRoundRect(cx - 32*u, cy - 23*u, cx + 32*u, cy + 23*u, 10*u, 10*u, p);
+                    p.setColor(Color.WHITE);
+                    Path yt = new Path();
+                    yt.moveTo(cx - 8*u, cy - 11*u);
+                    yt.lineTo(cx - 8*u, cy + 11*u);
+                    yt.lineTo(cx + 13*u, cy);
+                    yt.close();
+                    c.drawPath(yt, p);
+                    break;
                 case "moon":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
                     Path m = new Path();
@@ -233,19 +249,6 @@ public class MainActivity extends Activity {
                     p.setStyle(Paint.Style.FILL);
                     c.drawCircle(cx, cy + 4*u, 6*u, p);
                     break;
-                case "heart":
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
-                    Path ht = new Path();
-                    ht.moveTo(cx, cy + 26*u);
-                    ht.cubicTo(cx - 38*u, cy + 2*u, cx - 26*u, cy - 28*u, cx, cy - 10*u);
-                    ht.cubicTo(cx + 26*u, cy - 28*u, cx + 38*u, cy + 2*u, cx, cy + 26*u);
-                    c.drawPath(ht, p);
-                    break;
-                case "search":
-                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6*u);
-                    c.drawCircle(cx - 8*u, cy - 8*u, 20*u, p);
-                    c.drawLine(cx + 7*u, cy + 7*u, cx + 26*u, cy + 26*u, p);
-                    break;
             }
         }
     }
@@ -254,12 +257,12 @@ public class MainActivity extends Activity {
         v.setLayoutParams(new LinearLayout.LayoutParams(size, size));
         return v;
     }
-    // أيقونة مع اسم صغير تحتها، لشريط الأدوات المنزلق
     LinearLayout toolItem(String type, String label, View.OnClickListener click) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setPadding(18, 10, 18, 10);
+        box.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        box.setPadding(8, 10, 8, 10);
         IconView iv = icon(type, 105);
         iv.setBackground(rounded(card(), 36));
         box.addView(iv);
@@ -276,6 +279,7 @@ public class MainActivity extends Activity {
 
     class DiscView extends View {
         float angle = 0;
+        int accentOverride = 0;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         DiscView() { super(MainActivity.this); }
         @Override protected void onDraw(Canvas c) {
@@ -298,7 +302,7 @@ public class MainActivity extends Activity {
             c.drawArc(cx - r * 0.78f, cy - r * 0.78f, cx + r * 0.78f, cy + r * 0.78f,
                       angle + 180, 55, false, p);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(accent());
+            p.setColor(accentOverride != 0 ? accentOverride : accent());
             c.drawCircle(cx, cy, r * 0.34f, p);
             p.setColor(Color.WHITE);
             c.drawCircle(cx, cy, r * 0.05f, p);
@@ -324,9 +328,9 @@ public class MainActivity extends Activity {
             float w = r.width(), h = r.height();
             p.setStyle(Paint.Style.FILL);
             if (type == 4) p.setShader(new LinearGradient(0, 0, w, h,
-                Color.parseColor("#C9CDD3"), Color.parseColor("#8A9099"), Shader.TileMode.CLAMP));
+                Color.parseColor("#7D838D"), Color.parseColor("#494F58"), Shader.TileMode.CLAMP));
             else if (type == 1) p.setShader(new LinearGradient(0, 0, 0, h,
-                Color.parseColor("#8A5A2E"), Color.parseColor("#5F3B17"), Shader.TileMode.CLAMP));
+                Color.parseColor("#7A4E24"), Color.parseColor("#4E2F10"), Shader.TileMode.CLAMP));
             else { p.setShader(null); p.setColor(base); }
             c.drawRect(r, p);
             p.setShader(null);
@@ -428,6 +432,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("app", MODE_PRIVATE);
+        previewTheme = theme();
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                    != PackageManager.PERMISSION_GRANTED) {
@@ -440,14 +445,17 @@ public class MainActivity extends Activity {
         eqView = buildEq();
         themeView = buildThemes();
         langView = buildLanguages();
+        youtubeView = buildYoutube();
         playerView.setVisibility(View.GONE);
         settingsView.setVisibility(View.GONE);
         eqView.setVisibility(View.GONE);
         themeView.setVisibility(View.GONE);
         langView.setVisibility(View.GONE);
+        youtubeView.setVisibility(View.GONE);
         frame.addView(mainView); frame.addView(playerView);
         frame.addView(settingsView); frame.addView(eqView);
         frame.addView(themeView); frame.addView(langView);
+        frame.addView(youtubeView);
         setContentView(frame);
         animateDisc();
         tick();
@@ -473,20 +481,25 @@ public class MainActivity extends Activity {
         eqView.setVisibility(v == eqView ? View.VISIBLE : View.GONE);
         themeView.setVisibility(v == themeView ? View.VISIBLE : View.GONE);
         langView.setVisibility(v == langView ? View.VISIBLE : View.GONE);
+        youtubeView.setVisibility(v == youtubeView ? View.VISIBLE : View.GONE);
     }
     LinearLayout page() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(40, 40, 40, 40);
         root.setBackground(themeBackground());
+        root.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
         return root;
     }
     LinearLayout scrollPage(LinearLayout root) {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackground(themeBackground());
+        scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
         root.setBackground(null);
+        root.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
         scroll.addView(root);
         LinearLayout wrap = new LinearLayout(this);
+        wrap.setLayoutParams(new LinearLayout.LayoutParams(-1, -1));
         wrap.addView(scroll);
         return wrap;
     }
@@ -496,9 +509,55 @@ public class MainActivity extends Activity {
         return v;
     }
 
+    LinearLayout buildYoutube() {
+        LinearLayout root = page();
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        IconView backBtn = icon("back", 110);
+        backBtn.setOnClickListener(v -> show(mainView));
+        row.addView(backBtn);
+        EditText query = new EditText(this);
+        query.setHint("YouTube");
+        query.setTextColor(fg());
+        query.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
+        query.setSingleLine(true);
+        query.setBackground(rounded(card(), 40));
+        query.setPadding(36, 28, 36, 28);
+        query.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(query);
+        Button go = new Button(this);
+        go.setText("▶");
+        go.setTextColor(Color.WHITE);
+        go.setBackground(rounded(Color.parseColor("#FF0000"), 40));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(150, 130);
+        glp.setMargins(14, 0, 0, 0);
+        go.setLayoutParams(glp);
+        row.addView(go);
+        root.addView(row);
+        web = new WebView(this);
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, 0, 1);
+        wlp.setMargins(0, 20, 0, 0);
+        web.setLayoutParams(wlp);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        web.setWebViewClient(new WebViewClient());
+        web.loadUrl("https://m.youtube.com");
+        root.addView(web);
+        go.setOnClickListener(v -> {
+            String q = query.getText().toString().trim();
+            if (!q.isEmpty()) {
+                try {
+                    web.loadUrl("https://m.youtube.com/results?search_query="
+                        + java.net.URLEncoder.encode(q, "UTF-8"));
+                } catch (Exception ignored) {}
+            }
+        });
+        return root;
+    }
+
     LinearLayout buildMain() {
         LinearLayout root = page();
-        // بطاقة العنوان
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setGravity(Gravity.CENTER);
@@ -518,34 +577,28 @@ public class MainActivity extends Activity {
         folderText = new TextView(this);
         folderText.setText(t(1));
         folderText.setTextColor(Color.WHITE);
-        folderText.setAlpha(0.85f);
+        folderText.setAlpha(0.9f);
         folderText.setTextSize(14);
         folderText.setGravity(Gravity.CENTER);
         marquee(folderText);
         header.addView(folderText);
         root.addView(header);
 
-        // شريط الأيقونات المنزلق
-        HorizontalScrollView hsv = new HorizontalScrollView(this);
-        hsv.setHorizontalScrollBarEnabled(false);
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setPadding(0, 18, 0, 10);
-        toolbar.addView(toolItem("folder", t(1).split(" ")[0], v ->
+        toolbar.addView(toolItem("folder", t(33), v ->
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 10)));
-        toolbar.addView(toolItem("sliders", t(3), v -> { initEq(); refreshEq(); show(eqView); }));
+        toolbar.addView(toolItem("youtube", "YouTube", v -> show(youtubeView)));
         toolbar.addView(toolItem("palette", t(4), v -> show(themeView)));
         toolbar.addView(toolItem("globe", t(6), v -> show(langView)));
-        toolbar.addView(toolItem("moon", t(19).split(" ")[0], v -> cycleSleep()));
-        toolbar.addView(toolItem("repeat", t(10), v -> cycleRepeat()));
-        toolbar.addView(toolItem("gauge", t(9), v -> cycleSpeed()));
         toolbar.addView(toolItem("gear", t(5), v -> show(settingsView)));
-        hsv.addView(toolbar);
-        root.addView(hsv);
+        root.addView(toolbar);
 
         EditText search = new EditText(this);
         search.setHint(t(2));
-        search.setTextColor(fg()); search.setHintTextColor(Color.GRAY);
+        search.setTextColor(fg());
+        search.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
         search.setTextSize(textSize(16));
         search.setSingleLine(true);
         search.setBackground(rounded(card(), 40));
@@ -554,6 +607,8 @@ public class MainActivity extends Activity {
 
         ListView list = new ListView(this);
         list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        list.setBackground(rounded(card(), 40));
+        list.setPadding(20, 10, 20, 10);
         list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
         list.setDividerHeight(2);
         adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, names) {
@@ -565,15 +620,14 @@ public class MainActivity extends Activity {
                 row.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
                 View bar = new View(MainActivity.this);
                 boolean isCurrent = current() >= 0
-                    && pos < names.size()
-                    && names.get(pos).equals(PlaybackService.names.size() > current()
-                        ? PlaybackService.names.get(current()) : "");
+                    && current() < PlaybackService.names.size()
+                    && names.get(pos).equals(PlaybackService.names.get(current()));
                 bar.setBackgroundColor(isCurrent ? accent() : Color.TRANSPARENT);
                 bar.setLayoutParams(new LinearLayout.LayoutParams(8, 70));
                 row.addView(bar);
                 TextView num = new TextView(MainActivity.this);
                 num.setText(String.valueOf(pos + 1));
-                num.setTextColor(fg()); num.setAlpha(0.45f);
+                num.setTextColor(fg()); num.setAlpha(0.55f);
                 num.setTextSize(14); num.setGravity(Gravity.CENTER);
                 num.setLayoutParams(new LinearLayout.LayoutParams(90, -2));
                 row.addView(num);
@@ -590,10 +644,12 @@ public class MainActivity extends Activity {
         list.setAdapter(adapter);
         root.addView(list);
 
-        // المشغّل المصغّر السفلي
         LinearLayout mini = new LinearLayout(this);
         mini.setOrientation(LinearLayout.VERTICAL);
         mini.setPadding(24, 16, 24, 16);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
+        mlp.setMargins(0, 16, 0, 0);
+        mini.setLayoutParams(mlp);
         mini.setBackground(rounded(card(), 40));
         nowText = label(t(7), 15);
         marquee(nowText);
@@ -604,7 +660,7 @@ public class MainActivity extends Activity {
         LinearLayout miniRow = new LinearLayout(this);
         miniRow.setGravity(Gravity.CENTER);
         timeText = label("0:00 / 0:00", 13);
-        timeText.setAlpha(0.65f);
+        timeText.setAlpha(0.7f);
         timeText.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         IconView prevBtn = icon("prev", 130);
         playBtn = icon("play", 170);
@@ -673,12 +729,10 @@ public class MainActivity extends Activity {
         backBtn.setOnClickListener(v -> show(mainView));
         root.addView(backBtn);
         root.addView(spacer());
-
         disc = new DiscView();
         disc.setLayoutParams(new LinearLayout.LayoutParams(-1, 820));
         root.addView(disc);
         root.addView(spacer());
-
         nowText2 = label(t(7), 21);
         nowText2.setTypeface(Typeface.DEFAULT_BOLD);
         marquee(nowText2);
@@ -687,10 +741,9 @@ public class MainActivity extends Activity {
         seekBar2.setOnSeekBarChangeListener(seekListener());
         root.addView(seekBar2);
         timeText2 = label("0:00 / 0:00", 14);
-        timeText2.setAlpha(0.65f);
+        timeText2.setAlpha(0.7f);
         root.addView(timeText2);
         root.addView(spacer());
-
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER);
         IconView prevBtn = icon("prev", 150);
@@ -703,17 +756,13 @@ public class MainActivity extends Activity {
         row.addView(fwdSkip); row.addView(nextBtn);
         root.addView(row);
         root.addView(spacer());
-
-        // أيقونات بدل النصوص
         LinearLayout row2 = new LinearLayout(this);
         row2.setGravity(Gravity.CENTER);
         row2.addView(toolItem("sliders", t(3), v -> { initEq(); refreshEq(); show(eqView); }));
         row2.addView(toolItem("gauge", t(9), v -> cycleSpeed()));
         row2.addView(toolItem("repeat", t(10), v -> cycleRepeat()));
         row2.addView(toolItem("moon", t(19).split(" ")[0], v -> cycleSleep()));
-        row2.addView(toolItem("palette", t(4), v -> show(themeView)));
         root.addView(row2);
-
         playBtn2.setOnClickListener(v -> toggle());
         nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
         prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
@@ -733,6 +782,7 @@ public class MainActivity extends Activity {
             b.setTextSize(19);
             b.setOnClickListener(v -> {
                 prefs.edit().putInt("lang", l).apply();
+                PlaybackService.refreshNotification();
                 recreate();
             });
             root.addView(b);
@@ -748,28 +798,83 @@ public class MainActivity extends Activity {
         TextView t = label(t(4), 24);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(t);
+        int th = previewTheme;
+        LinearLayout preview = new LinearLayout(this);
+        preview.setOrientation(LinearLayout.VERTICAL);
+        preview.setGravity(Gravity.CENTER);
+        preview.setPadding(30, 30, 30, 30);
+        preview.setBackground(new TextureDrawable(themeTexture[th],
+            Color.parseColor(themeBg[th])));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
+        plp.setMargins(0, 10, 0, 20);
+        preview.setLayoutParams(plp);
+        DiscView pd = new DiscView();
+        pd.accentOverride = Color.parseColor(themeAccent[th]);
+        pd.setLayoutParams(new LinearLayout.LayoutParams(-1, 430));
+        preview.addView(pd);
+        TextView pt = new TextView(this);
+        pt.setText(current() >= 0 && current() < PlaybackService.names.size()
+            ? PlaybackService.names.get(current()) : t(0));
+        pt.setTextColor(Color.parseColor(themeFg[th]));
+        pt.setTextSize(18);
+        pt.setTypeface(Typeface.DEFAULT_BOLD);
+        pt.setGravity(Gravity.CENTER);
+        pt.setPadding(0, 16, 0, 10);
+        marquee(pt);
+        preview.addView(pt);
+        LinearLayout prow = new LinearLayout(this);
+        prow.setGravity(Gravity.CENTER);
+        IconView pPrev = icon("prev", 110);
+        pPrev.colorOverride = Color.parseColor(themeFg[th]);
+        IconView pPlay = icon("play", 150);
+        pPlay.filled = true;
+        pPlay.accentOverride = Color.parseColor(themeAccent[th]);
+        IconView pNext = icon("next", 110);
+        pNext.colorOverride = Color.parseColor(themeFg[th]);
+        prow.addView(pPrev); prow.addView(pPlay); prow.addView(pNext);
+        preview.addView(prow);
+        root.addView(preview);
         for (int i = 0; i < themeNames.length; i++) {
-            final int th = i;
+            final int cand = i;
             Button b = new Button(this);
-            b.setText(themeNames[i] + (theme() == i ? "   •" : ""));
+            b.setText(themeNames[i]
+                + (theme() == i ? "   •" : "")
+                + (previewTheme == i ? "   ◉" : ""));
             b.setAllCaps(false);
             b.setTextSize(textSize(17));
             b.setTextColor(Color.parseColor(themeFg[i]));
             b.setBackground(new TextureDrawable(themeTexture[i],
                 Color.parseColor(themeBg[i])));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 155);
-            lp.setMargins(0, 10, 0, 10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 140);
+            lp.setMargins(0, 8, 0, 8);
             b.setLayoutParams(lp);
             b.setOnClickListener(v -> {
-                prefs.edit().putInt("theme", th).apply();
-                recreate();
+                previewTheme = cand;
+                refreshThemes();
             });
             root.addView(b);
         }
+        Button apply = pillBtn(t(32) + ": " + themeNames[previewTheme]);
+        apply.setOnClickListener(v -> {
+            prefs.edit().putInt("theme", previewTheme).apply();
+            recreate();
+        });
+        root.addView(apply);
         Button back = pillBtn(t(8));
-        back.setOnClickListener(v -> show(mainView));
+        back.setOnClickListener(v -> {
+            previewTheme = theme();
+            show(mainView);
+        });
         root.addView(back);
         return scrollPage(root);
+    }
+    void refreshThemes() {
+        FrameLayout frame = (FrameLayout) themeView.getParent();
+        if (frame == null) return;
+        frame.removeView(themeView);
+        themeView = buildThemes();
+        frame.addView(themeView);
+        show(themeView);
     }
 
     void initEq() {
@@ -1106,7 +1211,10 @@ public class MainActivity extends Activity {
         savePosition();
     }
     @Override public void onBackPressed() {
-        if (playerView.getVisibility() == View.VISIBLE
+        if (youtubeView.getVisibility() == View.VISIBLE && web.canGoBack()) {
+            web.goBack();
+        } else if (playerView.getVisibility() == View.VISIBLE
+                || youtubeView.getVisibility() == View.VISIBLE
                 || settingsView.getVisibility() == View.VISIBLE
                 || eqView.getVisibility() == View.VISIBLE
                 || themeView.getVisibility() == View.VISIBLE
