@@ -1599,6 +1599,17 @@ void doDelete(int idx, boolean file) {
                     uris.add(allUris.get(i));
                 }
         }
+        if (curList == null) {
+    java.util.Set<String> hid = prefs.getStringSet("hidden", null);
+    if (hid != null && !hid.isEmpty()) {
+        for (int i = names.size() - 1; i >= 0; i--) {
+            if (hid.contains(uris.get(i).toString())) {
+                names.remove(i);
+                uris.remove(i);
+            }
+        }
+    }
+        }
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
