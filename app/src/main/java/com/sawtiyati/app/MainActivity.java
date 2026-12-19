@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     boolean seeking = false;
     int previewTheme = -1;
     Runnable sleepRunnable;
+    boolean favOnly=false; String curList=null;
+    float touchX=0,touchY=0; long touchTime=0;
 
     String[] langNames = {"العربية", "Français", "English", "Español", "Tamazight"};
     String[][] L = {
@@ -48,57 +50,57 @@ public class MainActivity extends Activity {
          "تشغيل التالية تلقائيًا","مفعّل","معطّل","مدة التقديم والترجيع","ثانية","مؤقّت النوم",
          "دقيقة","ترتيب القائمة","تصاعدي","تنازلي","استئناف آخر موضع","آخر استماع",
          "صوتية","إعدادات جاهزة","ضبط يدوي","تعزيز الباس","إعادة تعيين","شغّل صوتية أولًا",
-         "تطبيق هذه الواجهة","المجلد","المكتبة الحرة","ابحث في المكتبة الحرة","جارٍ البحث...",
-         "لا نتائج","جارٍ التحميل للتشغيل...","بدأ التحميل","المكتبة الحرة: شغّل أو حمّل"},
+         "تطبيق هذه الواجهة","المصدر","المكتبة الحرة","ابحث في المكتبة الحرة","جارٍ البحث...",
+         "لا نتائج","جارٍ التحميل للتشغيل...","بدأ التحميل","المكتبة الحرة: شغّل أو حمّل","إضافة مجلد","المفضلة","قوائم التشغيل","إضافة إلى قائمة","قائمة جديدة","حذف","اسم القائمة","الكل"},
         {"Mes Audios","Choisir le dossier audio","Rechercher dans le dossier","Son","Thème","Réglages","Langue",
          "Choisissez un audio","Retour","Vitesse","Répéter","Non","Tout","Un",
          "Lecture automatique","Activé","Désactivé","Avance / retour","secondes","Minuterie sommeil",
          "minutes","Tri de la liste","Croissant","Décroissant","Reprendre la position","Dernière écoute",
          "audios","Préréglages","Manuel","Renfort des basses","Réinitialiser","Lancez d'abord un audio",
-         "Appliquer ce thème","Dossier","Bibliothèque libre","Rechercher dans la bibliothèque","Recherche...",
-         "Aucun résultat","Chargement...","Téléchargement commencé","Bibliothèque libre : lire ou télécharger"},
+         "Appliquer ce thème","Source","Bibliothèque libre","Rechercher dans la bibliothèque","Recherche...",
+         "Aucun résultat","Chargement...","Téléchargement commencé","Bibliothèque libre : lire ou télécharger","Ajouter un dossier","Favoris","Playlists","Ajouter à une playlist","Nouvelle playlist","Supprimer","Nom de la playlist","Tout"},
         {"My Audios","Choose audio folder","Search in folder","Sound","Theme","Settings","Language",
          "Choose an audio","Back","Speed","Repeat","Off","All","One",
          "Autoplay next","On","Off","Skip duration","seconds","Sleep timer",
          "minutes","List order","Ascending","Descending","Resume last position","Last played",
          "audios","Presets","Manual","Bass boost","Reset","Play an audio first",
-         "Apply this theme","Folder","Free Library","Search the free library","Searching...",
-         "No results","Loading...","Download started","Free library: play or download"},
+         "Apply this theme","Source","Free Library","Search the free library","Searching...",
+         "No results","Loading...","Download started","Free library: play or download","Add folder","Favorites","Playlists","Add to playlist","New playlist","Delete","Playlist name","All"},
         {"Mis Audios","Elegir carpeta de audio","Buscar en la carpeta","Sonido","Tema","Ajustes","Idioma",
          "Elige un audio","Volver","Velocidad","Repetir","No","Todo","Uno",
          "Reproducción automática","Activado","Desactivado","Salto","segundos","Temporizador",
          "minutos","Orden de la lista","Ascendente","Descendente","Reanudar posición","Último audio",
          "audios","Preajustes","Manual","Refuerzo de graves","Restablecer","Reproduce un audio primero",
-         "Aplicar este tema","Carpeta","Biblioteca libre","Buscar en la biblioteca","Buscando...",
-         "Sin resultados","Cargando...","Descarga iniciada","Biblioteca libre: reproducir o descargar"},
+         "Aplicar este tema","Fuente","Biblioteca libre","Buscar en la biblioteca","Buscando...",
+         "Sin resultados","Cargando...","Descarga iniciada","Biblioteca libre: reproducir o descargar","Añadir carpeta","Favoritos","Listas","Añadir a lista","Nueva lista","Eliminar","Nombre de la lista","Todo"},
         {"Imsliwen-iw","Fren aslag n yimsliwen","Nadi deg uslag","Imesli","Aneɣmis","Iɣewwaren","Tutlayt",
          "Fren imesli","Uɣal","Tazzla","Ales","Ala","Akk","Yiwen",
          "Aselkem awurman","Yermed","Yemdel","Tanzagt n usikel","tisinin","Asrag n yiḍes",
          "tidqiqin","Amizzwer n tebdart","S ufella","S wadda","Ales anida teḥbes","Anida tesliḍ aneggaru",
          "imsliwen","Iɣewwaren iḥeḍren","S ufus","Anerni n bass","Ales iɣewwaren","Selkem imesli d amezwaru",
-         "Ssexdem aneɣmis-a","Aslag","Taseddart tilellit","Nadi deg tseddart","La inadi...",
-         "Ulac igemmaḍ","La isali...","Asider yebda","Taseddart tilellit: selkem neɣ sider"}
+         "Ssexdem aneɣmis-a","Aɣbalu","Taseddart tilellit","Nadi deg tseddart","La inadi...",
+         "Ulac igemmaḍ","La isali...","Asider yebda","Taseddart tilellit: selkem neɣ sider","Rnu aslag","Iḥemmlen","Tibdartin","Rnu ɣer tebdart","Tabdart tamaynut","Kkes","Isem n tebdart","Akk"}
     };
     int lang() { return prefs.getInt("lang", 0); }
     String t(int i) { return L[lang()][i]; }
 
     String[][] themeNames = {
-        {"داكن","وردي","أطفال","كلاسيكي","طبيعة","ليلي","خشبي","رخامي","جلدي","معدني"},
-        {"Sombre","Rose","Enfants","Classique","Nature","Nuit","Bois","Marbre","Cuir","Métal"},
-        {"Dark","Pink","Kids","Classic","Nature","Night","Wood","Marble","Leather","Metal"},
-        {"Oscuro","Rosa","Niños","Clásico","Naturaleza","Noche","Madera","Mármol","Cuero","Metal"},
-        {"Ameslus","Aweṛdi","Igerdan","Aklasiki","Tagama","Iḍ","Asɣar","Amarbre","Aglim","Uzzal"}
+        {"داكن","وردي","أطفال","كلاسيكي","طبيعة","ليلي","خشبي","رخامي","جلدي","معدني","زجاجي"},
+        {"Sombre","Rose","Enfants","Classique","Nature","Nuit","Bois","Marbre","Cuir","Métal","Verre"},
+        {"Dark","Pink","Kids","Classic","Nature","Night","Wood","Marble","Leather","Metal","Glass"},
+        {"Oscuro","Rosa","Niños","Clásico","Naturaleza","Noche","Madera","Mármol","Cuero","Metal","Cristal"},
+        {"Ameslus","Aweṛdi","Igerdan","Aklasiki","Tagama","Iḍ","Asɣar","Amarbre","Aglim","Uzzal","Zzǧaj"}
     };
     String themeName(int i) { return themeNames[lang()][i]; }
     String[] themeBg    = {"#0B1220","#FFF5F8","#FFFBEB","#FAF6EE","#F0F7F0",
-                           "#150E24","#6B421C","#F4F4F5","#33200F","#5B616B"};
+                           "#150E24","#6B421C","#F4F4F5","#33200F","#5B616B","#0A3D42"};
     String[] themeCard  = {"#141E33","#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF",
-                           "#20153D","#B33A2410","#E6FFFFFF","#B31F1208","#40262B33"};
+                           "#20153D","#B33A2410","#E6FFFFFF","#B31F1208","#40262B33","#334D7C82"};
     String[] themeFg    = {"#F1F5F9","#831843","#292524","#44403C","#14532D",
-                           "#EDE9FE","#FFF7ED","#27272A","#FDE68A","#FFFFFF"};
+                           "#EDE9FE","#FFF7ED","#27272A","#FDE68A","#FFFFFF","#FFFFFF"};
     String[] themeAccent= {"#3B82F6","#EC4899","#F97316","#A16207","#16A34A",
-                           "#8B5CF6","#E8A33D","#57534E","#D97706","#F59E0B"};
-    int[] themeTexture  = {0,0,0,0,0,0,1,2,3,4};
+                           "#8B5CF6","#E8A33D","#57534E","#D97706","#F59E0B","#2DD4BF"};
+    int[] themeTexture  = {0,0,0,0,0,0,1,2,3,4,5};
 
     int theme() { return prefs.getInt("theme", 0); }
     int bg() { return Color.parseColor(themeBg[theme()]); }
@@ -109,8 +111,7 @@ public class MainActivity extends Activity {
     int textSize(int b) { return child() ? b + 3 : b; }
     MediaPlayer player() { return PlaybackService.player; }
     int current() { return PlaybackService.current; }
-
-    class IconView extends View {
+        class IconView extends View {
         String type;
         boolean playing = false, filled = false;
         int colorOverride = 0, accentOverride = 0;
@@ -218,7 +219,7 @@ public class MainActivity extends Activity {
                     p.setStyle(Paint.Style.FILL);
                     c.drawCircle(cx, cy, 6*u, p);
                     break;
-                case "back":
+                                    case "back":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6*u);
                     Path tr = new Path();
                     tr.moveTo(cx + 14*u, cy - 22*u);
@@ -281,6 +282,23 @@ public class MainActivity extends Activity {
                     ah.close();
                     c.drawPath(ah, p);
                     break;
+                case "heart":
+                    p.setStyle(Paint.Style.FILL);
+                    Path ht = new Path();
+                    ht.moveTo(cx, cy + 24*u);
+                    ht.cubicTo(cx - 34*u, cy - 2*u, cx - 20*u, cy - 28*u, cx, cy - 12*u);
+                    ht.cubicTo(cx + 20*u, cy - 28*u, cx + 34*u, cy - 2*u, cx, cy + 24*u);
+                    c.drawPath(ht, p);
+                    break;
+                case "list":
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
+                    for (int i = -1; i <= 1; i++) {
+                        c.drawLine(cx - 8*u, cy + i * 16*u, cx + 28*u, cy + i * 16*u, p);
+                        p.setStyle(Paint.Style.FILL);
+                        c.drawCircle(cx - 22*u, cy + i * 16*u, 4*u, p);
+                        p.setStyle(Paint.Style.STROKE);
+                    }
+                    break;
                 case "gauge":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
                     c.drawArc(cx - 28*u, cy - 24*u, cx + 28*u, cy + 32*u, 180, 180, false, p);
@@ -311,6 +329,7 @@ public class MainActivity extends Activity {
         tv.setTextSize(10);
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
         box.addView(tv);
         box.setOnClickListener(click);
         return box;
@@ -334,8 +353,7 @@ public class MainActivity extends Activity {
         setToolState(sleepBox, sleep == 0 ? t(19).split(" ")[0]
             : sleep + " " + t(20), sleep != 0);
     }
-
-    class DiscView extends View {
+        class DiscView extends View {
         float angle = 0;
         int accentOverride = 0;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -389,6 +407,8 @@ public class MainActivity extends Activity {
                 Color.parseColor("#7D838D"), Color.parseColor("#494F58"), Shader.TileMode.CLAMP));
             else if (type == 1) p.setShader(new LinearGradient(0, 0, 0, h,
                 Color.parseColor("#7A4E24"), Color.parseColor("#4E2F10"), Shader.TileMode.CLAMP));
+            else if (type == 5) p.setShader(new LinearGradient(0, 0, w, h,
+                Color.parseColor("#0E5A63"), Color.parseColor("#062A30"), Shader.TileMode.CLAMP));
             else { p.setShader(null); p.setColor(base); }
             c.drawRect(r, p);
             p.setShader(null);
@@ -446,8 +466,7 @@ public class MainActivity extends Activity {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
     Drawable themeBackground() { return new TextureDrawable(themeTexture[theme()], bg()); }
-
-    GradientDrawable rounded(int color, int radius) {
+        GradientDrawable rounded(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color); d.setCornerRadius(radius);
         return d;
@@ -519,8 +538,7 @@ public class MainActivity extends Activity {
         setContentView(frame);
         animateDisc();
         tick();
-        String saved = prefs.getString("folder", null);
-        if (saved != null) loadFolder(Uri.parse(saved));
+        loadSources();
         syncFromService();
     }
     void syncFromService() {
@@ -536,7 +554,132 @@ public class MainActivity extends Activity {
             }
         }
     }
-    void show(LinearLayout v) {
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (e.getAction() == MotionEvent.ACTION_DOWN) {
+            touchX = e.getX(); touchY = e.getY(); touchTime = System.currentTimeMillis();
+        }
+        if (e.getAction() == MotionEvent.ACTION_UP) {
+            float dx = e.getX() - touchX, dy = e.getY() - touchY;
+            if (Math.abs(dx) > 220 && Math.abs(dy) < 140
+                    && System.currentTimeMillis() - touchTime < 500
+                    && youtubeView.getVisibility() != View.VISIBLE) {
+                LinearLayout[] pages = {mainView, libraryView, playerView, settingsView};
+                int idx = 0;
+                for (int i = 0; i < pages.length; i++)
+                    if (pages[i].getVisibility() == View.VISIBLE) idx = i;
+                idx = dx < 0 ? (idx + 1) % pages.length
+                             : (idx + pages.length - 1) % pages.length;
+                if (pages[idx] != playerView || current() >= 0) show(pages[idx]);
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(e);
+    }
+    boolean isFav(Uri u) {
+        return prefs.getStringSet("favs", new HashSet<>()).contains(u.toString());
+    }
+    void toggleFav(Uri u) {
+        Set<String> set = new HashSet<>(prefs.getStringSet("favs", new HashSet<>()));
+        if (set.contains(u.toString())) set.remove(u.toString());
+        else set.add(u.toString());
+        prefs.edit().putStringSet("favs", set).apply();
+        if (favOnly) filter(""); else adapter.notifyDataSetChanged();
+    }
+        void showSource() {
+        try {
+            JSONArray a = new JSONArray(prefs.getString("folders", "[]"));
+            String[] items = new String[a.length() + 1];
+            for (int i = 0; i < a.length(); i++) {
+                String fn = Uri.decode(Uri.parse(a.getString(i)).getLastPathSegment());
+                if (fn.contains(":")) fn = fn.substring(fn.indexOf(':') + 1);
+                items[i] = fn;
+            }
+            items[a.length()] = "+ " + t(41);
+            new AlertDialog.Builder(this).setTitle(t(33)).setItems(items, (d, w) -> {
+                if (w == a.length()) startActivityForResult(
+                    new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 10);
+                else new AlertDialog.Builder(this).setMessage(items[w])
+                    .setPositiveButton(t(46), (d2, w2) -> {
+                        a.remove(w);
+                        prefs.edit().putString("folders", a.toString()).apply();
+                        loadSources();
+                    }).setNegativeButton(t(8), null).show();
+            }).show();
+        } catch (Exception ignored) {}
+    }
+    void loadSources() {
+        allUris.clear(); allNames.clear();
+        try {
+            JSONArray a = new JSONArray(prefs.getString("folders", "[]"));
+            if (a.length() == 0) {
+                String old = prefs.getString("folder", null);
+                if (old != null) { a.put(old);
+                    prefs.edit().putString("folders", a.toString()).apply(); }
+            }
+            for (int i = 0; i < a.length(); i++)
+                loadFolder(Uri.parse(a.getString(i)), false);
+        } catch (Exception ignored) {}
+        folderText.setText(t(33) + "  •  " + allNames.size() + " " + t(26));
+        filter("");
+    }
+    void showLists() {
+        try {
+            JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
+            ArrayList<String> ks = new ArrayList<>();
+            Iterator<String> it = o.keys();
+            while (it.hasNext()) ks.add(it.next());
+            String[] items = new String[ks.size() + 2];
+            items[0] = t(48);
+            for (int i = 0; i < ks.size(); i++) items[i + 1] = ks.get(i);
+            items[ks.size() + 1] = "+ " + t(45);
+            new AlertDialog.Builder(this).setTitle(t(43)).setItems(items, (d, w) -> {
+                if (w == 0) { curList = null; favOnly = false; filter(""); }
+                else if (w == ks.size() + 1) newList(-1);
+                else { curList = ks.get(w - 1); favOnly = false; filter(""); }
+            }).show();
+        } catch (Exception ignored) {}
+    }
+    void newList(int idx) {
+        EditText e = new EditText(this); e.setHint(t(47));
+        new AlertDialog.Builder(this).setTitle(t(45)).setView(e)
+            .setPositiveButton("OK", (d, w) -> {
+                String n = e.getText().toString().trim();
+                if (n.isEmpty()) return;
+                try {
+                    JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
+                    if (!o.has(n)) o.put(n, new JSONArray());
+                    prefs.edit().putString("lists", o.toString()).apply();
+                    if (idx >= 0) addTo(n, idx);
+                } catch (Exception ignored) {}
+            }).setNegativeButton(t(8), null).show();
+    }
+    void addToList(int idx) {
+        try {
+            JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
+            ArrayList<String> ks = new ArrayList<>();
+            Iterator<String> it = o.keys();
+            while (it.hasNext()) ks.add(it.next());
+            String[] items = new String[ks.size() + 1];
+            for (int i = 0; i < ks.size(); i++) items[i] = ks.get(i);
+            items[ks.size()] = "+ " + t(45);
+            new AlertDialog.Builder(this).setTitle(t(44)).setItems(items, (d, w) -> {
+                if (w == ks.size()) newList(idx); else addTo(ks.get(w), idx);
+            }).show();
+        } catch (Exception ignored) {}
+    }
+    void addTo(String listName, int idx) {
+        try {
+            JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
+            JSONArray a = o.optJSONArray(listName);
+            if (a == null) a = new JSONArray();
+            JSONObject it = new JSONObject();
+            it.put("u", uris.get(idx).toString()); it.put("n", names.get(idx));
+            a.put(it); o.put(listName, a);
+            prefs.edit().putString("lists", o.toString()).apply();
+            Toast.makeText(this, listName, Toast.LENGTH_SHORT).show();
+        } catch (Exception ignored) {}
+    }
+        void show(LinearLayout v) {
         mainView.setVisibility(v == mainView ? View.VISIBLE : View.GONE);
         playerView.setVisibility(v == playerView ? View.VISIBLE : View.GONE);
         settingsView.setVisibility(v == settingsView ? View.VISIBLE : View.GONE);
@@ -678,7 +821,7 @@ public class MainActivity extends Activity {
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> libStatus.setText(t(37)));
-            }
+                            }
         }).start();
     }
     void openLibraryItem(int pos, boolean download) {
@@ -798,7 +941,7 @@ public class MainActivity extends Activity {
         GradientDrawable hd = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             new int[]{accent(), bg()});
-        hd.setCornerRadius(48);
+                hd.setCornerRadius(48);
         header.setBackground(hd);
         TextView title = new TextView(this);
         title.setText(t(0));
@@ -820,13 +963,19 @@ public class MainActivity extends Activity {
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setOrientation(LinearLayout.HORIZONTAL);
         toolbar.setPadding(0, 18, 0, 10);
-        toolbar.addView(toolItem("folder", t(33), v ->
-            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 10)));
+        toolbar.addView(toolItem("folder", t(33), v -> showSource()));
         toolbar.addView(toolItem("book", t(34), v -> show(libraryView)));
         toolbar.addView(toolItem("youtube", "YouTube", v -> show(youtubeView)));
         toolbar.addView(toolItem("palette", t(4), v -> show(themeView)));
         toolbar.addView(toolItem("gear", t(5), v -> show(settingsView)));
         root.addView(toolbar);
+        LinearLayout toolbar2 = new LinearLayout(this);
+        toolbar2.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar2.addView(toolItem("heart", t(42), v -> {
+            favOnly = !favOnly; curList = null; filter("");
+        }));
+        toolbar2.addView(toolItem("list", t(43), v -> showLists()));
+        root.addView(toolbar2);
 
         EditText search = new EditText(this);
         search.setHint(t(2));
@@ -871,6 +1020,14 @@ public class MainActivity extends Activity {
                 tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
                 marquee(tv);
                 row.addView(tv);
+                TextView heart = new TextView(MainActivity.this);
+                boolean fav = isFav(uris.get(pos));
+                heart.setText(fav ? "♥" : "♡");
+                heart.setTextSize(20);
+                heart.setTextColor(fav ? Color.parseColor("#E91E63") : fg());
+                heart.setPadding(24, 0, 12, 0);
+                heart.setOnClickListener(v -> toggleFav(uris.get(pos)));
+                row.addView(heart);
                 return row;
             }
         };
@@ -906,6 +1063,7 @@ public class MainActivity extends Activity {
         root.addView(mini);
 
         list.setOnItemClickListener((p, v, pos, id) -> { play(pos, 0); show(playerView); });
+        list.setOnItemLongClickListener((p, v, pos, id) -> { addToList(pos); return true; });
         playBtn.setOnClickListener(v -> toggle());
         nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
         prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
@@ -916,8 +1074,7 @@ public class MainActivity extends Activity {
         });
         return root;
     }
-
-    void afterTrackChange() {
+        void afterTrackChange() {
         handler.postDelayed(this::syncFromService, 300);
         adapter.notifyDataSetChanged();
     }
@@ -1038,7 +1195,7 @@ public class MainActivity extends Activity {
         LinearLayout preview = new LinearLayout(this);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setGravity(Gravity.CENTER);
-        preview.setPadding(30, 30, 30, 30);
+                preview.setPadding(30, 30, 30, 30);
         preview.setBackground(new TextureDrawable(themeTexture[th],
             Color.parseColor(themeBg[th])));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
@@ -1163,7 +1320,7 @@ public class MainActivity extends Activity {
             for (short i = 0; i < eq.getNumberOfPresets(); i++) {
                 final short p = i;
                 Button pb = pillBtn(eq.getPresetName(p));
-                pb.setOnClickListener(v -> { eq.usePreset(p); saveEqLevels(); refreshEq(); });
+                                pb.setOnClickListener(v -> { eq.usePreset(p); saveEqLevels(); refreshEq(); });
                 root.addView(pb);
             }
             root.addView(label(t(28), 17));
@@ -1269,8 +1426,7 @@ public class MainActivity extends Activity {
         settingRow(root, t(21),
             prefs.getBoolean("sortAsc", true) ? t(22) : t(23), v -> {
             prefs.edit().putBoolean("sortAsc", !prefs.getBoolean("sortAsc", true)).apply();
-            String saved = prefs.getString("folder", null);
-            if (saved != null) loadFolder(Uri.parse(saved));
+            loadSources();
             refreshSettings();
         });
         settingRow(root, t(24),
@@ -1288,7 +1444,7 @@ public class MainActivity extends Activity {
         if (frame == null) return;
         frame.removeView(settingsView);
         settingsView = buildSettings();
-        frame.addView(settingsView);
+                frame.addView(settingsView);
         show(settingsView);
     }
     void setSleepTimer(int minutes) {
@@ -1316,8 +1472,15 @@ public class MainActivity extends Activity {
             Uri tree = data.getData();
             getContentResolver().takePersistableUriPermission(tree,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            prefs.edit().putString("folder", tree.toString()).apply();
-            loadFolder(tree);
+            try {
+                JSONArray a = new JSONArray(prefs.getString("folders", "[]"));
+                boolean exists = false;
+                for (int i = 0; i < a.length(); i++)
+                    if (a.getString(i).equals(tree.toString())) exists = true;
+                if (!exists) a.put(tree.toString());
+                prefs.edit().putString("folders", a.toString()).apply();
+            } catch (Exception ignored) {}
+            loadSources();
         }
     }
     boolean isAudio(String name, String mime) {
@@ -1327,8 +1490,9 @@ public class MainActivity extends Activity {
             || n.endsWith(".ogg") || n.endsWith(".opus") || n.endsWith(".flac")
             || n.endsWith(".aac");
     }
-    void loadFolder(Uri tree) {
-        allUris.clear(); allNames.clear();
+    void loadFolder(Uri tree) { loadFolder(tree, true); }
+    void loadFolder(Uri tree, boolean clear) {
+        if (clear) { allUris.clear(); allNames.clear(); }
         try {
             ArrayDeque<String> stack = new ArrayDeque<>();
             stack.push(DocumentsContract.getTreeDocumentId(tree));
@@ -1365,7 +1529,7 @@ public class MainActivity extends Activity {
         allNames = sn; allUris = su;
         String fn = Uri.decode(tree.getLastPathSegment());
         if (fn.contains(":")) fn = fn.substring(fn.indexOf(':') + 1);
-        folderText.setText(fn + "  •  " + allNames.size() + " " + t(26));
+        if (clear) folderText.setText(fn + "  •  " + allNames.size() + " " + t(26));
         filter("");
         if (current() < 0 && prefs.getBoolean("resume", true)) {
             String lastName = prefs.getString("lastName", null);
@@ -1375,12 +1539,27 @@ public class MainActivity extends Activity {
     }
     void filter(String q) {
         uris.clear(); names.clear();
-        for (int i = 0; i < allNames.size(); i++)
-            if (allNames.get(i).toLowerCase().contains(q.toLowerCase())) {
-                names.add(allNames.get(i));
-                uris.add(allUris.get(i));
-            }
-        adapter.notifyDataSetChanged();
+        if (curList != null) {
+            try {
+                JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
+                JSONArray a = o.optJSONArray(curList);
+                if (a != null) for (int i = 0; i < a.length(); i++) {
+                    JSONObject it = a.getJSONObject(i);
+                    if (it.getString("n").toLowerCase().contains(q.toLowerCase())) {
+                        names.add(it.getString("n"));
+                        uris.add(Uri.parse(it.getString("u")));
+                    }
+                }
+            } catch (Exception ignored) {}
+        } else {
+            for (int i = 0; i < allNames.size(); i++)
+                if ((!favOnly || isFav(allUris.get(i)))
+                        && allNames.get(i).toLowerCase().contains(q.toLowerCase())) {
+                    names.add(allNames.get(i));
+                    uris.add(allUris.get(i));
+                }
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
     }
 
     void play(int pos, int startAt) {
@@ -1418,7 +1597,7 @@ public class MainActivity extends Activity {
             if (player() != null) {
                 try {
                     if (!seeking) {
-                        seekBar.setMax(player().getDuration());
+                                                seekBar.setMax(player().getDuration());
                         seekBar2.setMax(player().getDuration());
                         seekBar.setProgress(player().getCurrentPosition());
                         seekBar2.setProgress(player().getCurrentPosition());
