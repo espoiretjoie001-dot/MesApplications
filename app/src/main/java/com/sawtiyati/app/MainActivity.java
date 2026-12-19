@@ -1,6 +1,6 @@
 package com.sawtiyati.app;
 import android.*;
-import android.app.Activity;
+import android.app.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -15,19 +15,24 @@ import android.text.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
+import java.io.*;
+import java.net.*;
 import java.util.*;
+import org.json.*;
 
 public class MainActivity extends Activity {
     ArrayList<Uri> allUris = new ArrayList<>(), uris = new ArrayList<>();
     ArrayList<String> allNames = new ArrayList<>(), names = new ArrayList<>();
-    ArrayAdapter<String> adapter;
+    ArrayList<String> libTitles = new ArrayList<>(), libIds = new ArrayList<>();
+    ArrayAdapter<String> adapter, libAdapter;
     Equalizer eq;
     BassBoost bass;
     Handler handler = new Handler();
-    TextView nowText, timeText, folderText, nowText2, timeText2;
+    TextView nowText, timeText, folderText, nowText2, timeText2, libStatus;
     SeekBar seekBar, seekBar2;
     IconView playBtn, playBtn2;
-    LinearLayout mainView, settingsView, eqView, themeView, playerView, langView, youtubeView;
+    LinearLayout mainView, settingsView, eqView, themeView, playerView,
+                 langView, youtubeView, libraryView;
     WebView web;
     DiscView disc;
     SharedPreferences prefs;
@@ -42,31 +47,36 @@ public class MainActivity extends Activity {
          "تشغيل التالية تلقائيًا","مفعّل","معطّل","مدة التقديم والترجيع","ثانية","مؤقّت النوم",
          "دقيقة","ترتيب القائمة","تصاعدي","تنازلي","استئناف آخر موضع","آخر استماع",
          "صوتية","إعدادات جاهزة","ضبط يدوي","تعزيز الباس","إعادة تعيين","شغّل صوتية أولًا",
-         "تطبيق هذه الواجهة","المجلد"},
+         "تطبيق هذه الواجهة","المجلد","المكتبة الحرة","ابحث في المكتبة الحرة","جارٍ البحث...",
+         "لا نتائج","جارٍ التحميل للتشغيل...","بدأ التحميل","ضغطة للتشغيل، ضغطة طويلة للتحميل"},
         {"Mes Audios","Choisir le dossier audio","Rechercher dans le dossier","Son","Thème","Réglages","Langue",
          "Choisissez un audio","Retour","Vitesse","Répéter","Non","Tout","Un",
          "Lecture automatique","Activé","Désactivé","Avance / retour","secondes","Minuterie sommeil",
          "minutes","Tri de la liste","Croissant","Décroissant","Reprendre la position","Dernière écoute",
          "audios","Préréglages","Manuel","Renfort des basses","Réinitialiser","Lancez d'abord un audio",
-         "Appliquer ce thème","Dossier"},
+         "Appliquer ce thème","Dossier","Bibliothèque libre","Rechercher dans la bibliothèque","Recherche...",
+         "Aucun résultat","Chargement...","Téléchargement commencé","Toucher : lire, long : télécharger"},
         {"My Audios","Choose audio folder","Search in folder","Sound","Theme","Settings","Language",
          "Choose an audio","Back","Speed","Repeat","Off","All","One",
          "Autoplay next","On","Off","Skip duration","seconds","Sleep timer",
          "minutes","List order","Ascending","Descending","Resume last position","Last played",
          "audios","Presets","Manual","Bass boost","Reset","Play an audio first",
-         "Apply this theme","Folder"},
+         "Apply this theme","Folder","Free Library","Search the free library","Searching...",
+         "No results","Loading...","Download started","Tap to play, long tap to download"},
         {"Mis Audios","Elegir carpeta de audio","Buscar en la carpeta","Sonido","Tema","Ajustes","Idioma",
          "Elige un audio","Volver","Velocidad","Repetir","No","Todo","Uno",
          "Reproducción automática","Activado","Desactivado","Salto","segundos","Temporizador",
          "minutos","Orden de la lista","Ascendente","Descendente","Reanudar posición","Último audio",
          "audios","Preajustes","Manual","Refuerzo de graves","Restablecer","Reproduce un audio primero",
-         "Aplicar este tema","Carpeta"},
+         "Aplicar este tema","Carpeta","Biblioteca libre","Buscar en la biblioteca","Buscando...",
+         "Sin resultados","Cargando...","Descarga iniciada","Toca para reproducir, largo para descargar"},
         {"Imsliwen-iw","Fren aslag n yimsliwen","Nadi deg uslag","Imesli","Aneɣmis","Iɣewwaren","Tutlayt",
          "Fren imesli","Uɣal","Tazzla","Ales","Ala","Akk","Yiwen",
          "Aselkem awurman","Yermed","Yemdel","Tanzagt n usikel","tisinin","Asrag n yiḍes",
          "tidqiqin","Amizzwer n tebdart","S ufella","S wadda","Ales anida teḥbes","Anida tesliḍ aneggaru",
          "imsliwen","Iɣewwaren iḥeḍren","S ufus","Anerni n bass","Ales iɣewwaren","Selkem imesli d amezwaru",
-         "Ssexdem aneɣmis-a","Aslag"}
+         "Ssexdem aneɣmis-a","Aslag","Taseddart tilellit","Nadi deg tseddart","La inadi...",
+         "Ulac igemmaḍ","La isali...","Asider yebda","Sit i uselkem, sit aɣezfan i usider"}
     };
     int lang() { return prefs.getInt("lang", 0); }
     String t(int i) { return L[lang()][i]; }
@@ -206,11 +216,18 @@ public class MainActivity extends Activity {
                     f.close();
                     c.drawPath(f, p);
                     break;
-                case "globe":
+                case "book":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
-                    c.drawCircle(cx, cy, 28*u, p);
-                    c.drawOval(cx - 13*u, cy - 28*u, cx + 13*u, cy + 28*u, p);
-                    c.drawLine(cx - 28*u, cy, cx + 28*u, cy, p);
+                    Path bk = new Path();
+                    bk.moveTo(cx, cy - 20*u);
+                    bk.quadTo(cx - 16*u, cy - 30*u, cx - 30*u, cy - 24*u);
+                    bk.lineTo(cx - 30*u, cy + 24*u);
+                    bk.quadTo(cx - 16*u, cy + 18*u, cx, cy + 28*u);
+                    bk.quadTo(cx + 16*u, cy + 18*u, cx + 30*u, cy + 24*u);
+                    bk.lineTo(cx + 30*u, cy - 24*u);
+                    bk.quadTo(cx + 16*u, cy - 30*u, cx, cy - 20*u);
+                    bk.lineTo(cx, cy + 28*u);
+                    c.drawPath(bk, p);
                     break;
                 case "youtube":
                     p.setStyle(Paint.Style.FILL);
@@ -446,16 +463,18 @@ public class MainActivity extends Activity {
         themeView = buildThemes();
         langView = buildLanguages();
         youtubeView = buildYoutube();
+        libraryView = buildLibrary();
         playerView.setVisibility(View.GONE);
         settingsView.setVisibility(View.GONE);
         eqView.setVisibility(View.GONE);
         themeView.setVisibility(View.GONE);
         langView.setVisibility(View.GONE);
         youtubeView.setVisibility(View.GONE);
+        libraryView.setVisibility(View.GONE);
         frame.addView(mainView); frame.addView(playerView);
         frame.addView(settingsView); frame.addView(eqView);
         frame.addView(themeView); frame.addView(langView);
-        frame.addView(youtubeView);
+        frame.addView(youtubeView); frame.addView(libraryView);
         setContentView(frame);
         animateDisc();
         tick();
@@ -468,9 +487,11 @@ public class MainActivity extends Activity {
             nowText.setText(PlaybackService.names.get(current()));
             nowText2.setText(PlaybackService.names.get(current()));
             if (player() != null) {
-                seekBar.setMax(player().getDuration());
-                seekBar2.setMax(player().getDuration());
-                setPlaying(player().isPlaying());
+                try {
+                    seekBar.setMax(player().getDuration());
+                    seekBar2.setMax(player().getDuration());
+                    setPlaying(player().isPlaying());
+                } catch (Exception ignored) {}
             }
         }
     }
@@ -482,6 +503,7 @@ public class MainActivity extends Activity {
         themeView.setVisibility(v == themeView ? View.VISIBLE : View.GONE);
         langView.setVisibility(v == langView ? View.VISIBLE : View.GONE);
         youtubeView.setVisibility(v == youtubeView ? View.VISIBLE : View.GONE);
+        libraryView.setVisibility(v == libraryView ? View.VISIBLE : View.GONE);
     }
     LinearLayout page() {
         LinearLayout root = new LinearLayout(this);
@@ -507,6 +529,163 @@ public class MainActivity extends Activity {
         View v = new View(this);
         v.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
         return v;
+    }
+
+    String fetch(String url) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
+        con.setConnectTimeout(15000);
+        con.setReadTimeout(15000);
+        BufferedReader br = new BufferedReader(
+            new InputStreamReader(con.getInputStream(), "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) sb.append(line);
+        br.close();
+        return sb.toString();
+    }
+    LinearLayout buildLibrary() {
+        LinearLayout root = page();
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        IconView backBtn = icon("back", 110);
+        backBtn.setOnClickListener(v -> show(mainView));
+        row.addView(backBtn);
+        EditText query = new EditText(this);
+        query.setHint(t(35));
+        query.setTextColor(fg());
+        query.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
+        query.setSingleLine(true);
+        query.setBackground(rounded(card(), 40));
+        query.setPadding(36, 28, 36, 28);
+        query.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(query);
+        Button go = new Button(this);
+        go.setText("▶");
+        go.setTextColor(Color.WHITE);
+        go.setBackground(rounded(accent(), 40));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(150, 130);
+        glp.setMargins(14, 0, 0, 0);
+        go.setLayoutParams(glp);
+        row.addView(go);
+        root.addView(row);
+        libStatus = label(t(41), 13);
+        libStatus.setAlpha(0.7f);
+        root.addView(libStatus);
+        ListView list = new ListView(this);
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        list.setBackground(rounded(card(), 40));
+        list.setPadding(20, 10, 20, 10);
+        list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
+        list.setDividerHeight(2);
+        libAdapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_list_item_1, libTitles) {
+            @Override public View getView(int pos, View convert, ViewGroup parent) {
+                TextView tv = new TextView(MainActivity.this);
+                tv.setText(libTitles.get(pos));
+                tv.setTextColor(fg());
+                tv.setTextSize(textSize(16));
+                tv.setPadding(10, 34, 10, 34);
+                tv.setMaxLines(2);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                return tv;
+            }
+        };
+        list.setAdapter(libAdapter);
+        root.addView(list);
+        go.setOnClickListener(v -> searchLibrary(query.getText().toString().trim()));
+        list.setOnItemClickListener((p, v, pos, id) -> openLibraryItem(pos, false));
+        list.setOnItemLongClickListener((p, v, pos, id) -> {
+            openLibraryItem(pos, true);
+            return true;
+        });
+        return root;
+    }
+    void searchLibrary(String q) {
+        if (q.isEmpty()) return;
+        libStatus.setText(t(36));
+        new Thread(() -> {
+            try {
+                String url = "https://archive.org/advancedsearch.php?q="
+                    + URLEncoder.encode("(" + q + ") AND mediatype:audio", "UTF-8")
+                    + "&fl[]=identifier&fl[]=title&rows=40&output=json";
+                JSONObject json = new JSONObject(fetch(url));
+                JSONArray docs = json.getJSONObject("response").getJSONArray("docs");
+                ArrayList<String> titles = new ArrayList<>(), ids = new ArrayList<>();
+                for (int i = 0; i < docs.length(); i++) {
+                    JSONObject d = docs.getJSONObject(i);
+                    ids.add(d.getString("identifier"));
+                    titles.add(d.optString("title", d.getString("identifier")));
+                }
+                runOnUiThread(() -> {
+                    libTitles.clear(); libTitles.addAll(titles);
+                    libIds.clear(); libIds.addAll(ids);
+                    libAdapter.notifyDataSetChanged();
+                    libStatus.setText(titles.isEmpty() ? t(37) : t(41));
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> libStatus.setText(t(37)));
+            }
+        }).start();
+    }
+    void openLibraryItem(int pos, boolean download) {
+        libStatus.setText(t(38));
+        String id = libIds.get(pos);
+        String title = libTitles.get(pos);
+        new Thread(() -> {
+            try {
+                JSONObject json = new JSONObject(
+                    fetch("https://archive.org/metadata/" + id));
+                JSONArray files = json.getJSONArray("files");
+                String chosen = null;
+                String[] exts = {".mp3", ".m4a", ".ogg", ".opus", ".wav", ".flac"};
+                outer:
+                for (String ext : exts) {
+                    for (int i = 0; i < files.length(); i++) {
+                        String name = files.getJSONObject(i).getString("name");
+                        if (name.toLowerCase().endsWith(ext)) {
+                            chosen = name;
+                            break outer;
+                        }
+                    }
+                }
+                if (chosen == null) {
+                    runOnUiThread(() -> libStatus.setText(t(37)));
+                    return;
+                }
+                String fileUrl = "https://archive.org/download/" + id + "/"
+                    + URLEncoder.encode(chosen, "UTF-8").replace("+", "%20");
+                final String finalChosen = chosen;
+                runOnUiThread(() -> {
+                    libStatus.setText(t(41));
+                    if (download) {
+                        DownloadManager dm = (DownloadManager)
+                            getSystemService(DOWNLOAD_SERVICE);
+                        DownloadManager.Request req = new DownloadManager.Request(
+                            Uri.parse(fileUrl));
+                        req.setTitle(title);
+                        req.setNotificationVisibility(
+                            DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                        req.setDestinationInExternalPublicDir(
+                            Environment.DIRECTORY_DOWNLOADS, finalChosen);
+                        dm.enqueue(req);
+                        Toast.makeText(this, t(40), Toast.LENGTH_SHORT).show();
+                    } else {
+                        PlaybackService.uris = new ArrayList<>(
+                            Collections.singletonList(Uri.parse(fileUrl)));
+                        PlaybackService.names = new ArrayList<>(
+                            Collections.singletonList(title));
+                        PlaybackService.play(this, 0, 0);
+                        show(playerView);
+                        handler.postDelayed(() -> {
+                            initEq();
+                            syncFromService();
+                        }, 1500);
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> libStatus.setText(t(37)));
+            }
+        }).start();
     }
 
     LinearLayout buildYoutube() {
@@ -549,7 +728,7 @@ public class MainActivity extends Activity {
             if (!q.isEmpty()) {
                 try {
                     web.loadUrl("https://m.youtube.com/results?search_query="
-                        + java.net.URLEncoder.encode(q, "UTF-8"));
+                        + URLEncoder.encode(q, "UTF-8"));
                 } catch (Exception ignored) {}
             }
         });
@@ -589,9 +768,9 @@ public class MainActivity extends Activity {
         toolbar.setPadding(0, 18, 0, 10);
         toolbar.addView(toolItem("folder", t(33), v ->
             startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 10)));
+        toolbar.addView(toolItem("book", t(34), v -> show(libraryView)));
         toolbar.addView(toolItem("youtube", "YouTube", v -> show(youtubeView)));
         toolbar.addView(toolItem("palette", t(4), v -> show(themeView)));
-        toolbar.addView(toolItem("globe", t(6), v -> show(langView)));
         toolbar.addView(toolItem("gear", t(5), v -> show(settingsView)));
         root.addView(toolbar);
 
@@ -1215,6 +1394,7 @@ public class MainActivity extends Activity {
             web.goBack();
         } else if (playerView.getVisibility() == View.VISIBLE
                 || youtubeView.getVisibility() == View.VISIBLE
+                || libraryView.getVisibility() == View.VISIBLE
                 || settingsView.getVisibility() == View.VISIBLE
                 || eqView.getVisibility() == View.VISIBLE
                 || themeView.getVisibility() == View.VISIBLE
