@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     int previewTheme = -1;
     Runnable sleepRunnable;
     boolean favOnly=false; String curList=null;
+        boolean selectMode=false; java.util.HashSet<String> selected=new java.util.HashSet<>();
     float touchX=0,touchY=0; long touchTime=0;
 
     String[] langNames = {"العربية", "Français", "English", "Español", "Tamazight"};
