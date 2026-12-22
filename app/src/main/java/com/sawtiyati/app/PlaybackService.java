@@ -159,7 +159,6 @@ public class PlaybackService extends Service {
         loadArtwork();
         try {
             player = new MediaPlayer();
-            player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
