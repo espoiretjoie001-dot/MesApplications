@@ -41,8 +41,19 @@ public class MainActivity extends Activity {
     int previewTheme = -1;
     Runnable sleepRunnable;
     boolean favOnly=false; String curList=null;
-        boolean selectMode=false; java.util.HashSet<String> selected=new java.util.HashSet<>();
+    boolean selectMode=false; java.util.HashSet<String> selected=new java.util.HashSet<>();
     float touchX=0,touchY=0; long touchTime=0;
+    ArrayList<String> radioNames = new ArrayList<>(), radioUrls = new ArrayList<>();
+    ArrayAdapter<String> radioAdapter;
+    TextView radioStatus;
+    Button countryBtn;
+    String[] countryNames = {"الكل","المغرب","الجزائر","تونس","مصر","السعودية",
+        "الإمارات","قطر","الكويت","الأردن","لبنان","العراق","سوريا","اليمن",
+        "ليبيا","السودان","فلسطين","موريتانيا","فرنسا","إسبانيا","إيطاليا",
+        "ألمانيا","بريطانيا","أمريكا","كندا","تركيا"};
+    String[] countryCodes = {"","MA","DZ","TN","EG","SA","AE","QA","KW","JO",
+        "LB","IQ","SY","YE","LY","SD","PS","MR","FR","ES","IT","DE","GB",
+        "US","CA","TR"};
 
     String[] langNames = {"العربية", "Français", "English", "Español", "Tamazight"};
     String[][] L = {
@@ -112,7 +123,8 @@ public class MainActivity extends Activity {
     int textSize(int b) { return child() ? b + 3 : b; }
     MediaPlayer player() { return PlaybackService.player; }
     int current() { return PlaybackService.current; }
-        class IconView extends View {
+
+    class IconView extends View {
         String type;
         boolean playing = false, filled = false;
         int colorOverride = 0, accentOverride = 0;
@@ -220,7 +232,7 @@ public class MainActivity extends Activity {
                     p.setStyle(Paint.Style.FILL);
                     c.drawCircle(cx, cy, 6*u, p);
                     break;
-                                    case "back":
+                case "back": {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6*u);
                     Path tr = new Path();
                     tr.moveTo(cx + 14*u, cy - 22*u);
@@ -228,6 +240,7 @@ public class MainActivity extends Activity {
                     tr.lineTo(cx + 14*u, cy + 22*u);
                     c.drawPath(tr, p);
                     break;
+                }
                 case "folder":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
                     Path f = new Path();
@@ -253,17 +266,15 @@ public class MainActivity extends Activity {
                     bk.lineTo(cx, cy + 28*u);
                     c.drawPath(bk, p);
                     break;
-                case "youtube":
+                case "radio":
+                    p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
+                    c.drawRoundRect(cx - 30*u, cy - 8*u, cx + 30*u, cy + 28*u, 8*u, 8*u, p);
+                    c.drawLine(cx - 18*u, cy - 8*u, cx + 24*u, cy - 34*u, p);
                     p.setStyle(Paint.Style.FILL);
-                    p.setColor(Color.parseColor("#FF0000"));
-                    c.drawRoundRect(cx - 32*u, cy - 23*u, cx + 32*u, cy + 23*u, 10*u, 10*u, p);
-                    p.setColor(Color.WHITE);
-                    Path yt = new Path();
-                    yt.moveTo(cx - 8*u, cy - 11*u);
-                    yt.lineTo(cx - 8*u, cy + 11*u);
-                    yt.lineTo(cx + 13*u, cy);
-                    yt.close();
-                    c.drawPath(yt, p);
+                    c.drawCircle(cx + 24*u, cy - 34*u, 5*u, p);
+                    c.drawCircle(cx - 14*u, cy + 10*u, 9*u, p);
+                    c.drawCircle(cx + 16*u, cy + 2*u, 4*u, p);
+                    c.drawCircle(cx + 16*u, cy + 16*u, 4*u, p);
                     break;
                 case "moon":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
@@ -354,7 +365,7 @@ public class MainActivity extends Activity {
         setToolState(sleepBox, sleep == 0 ? t(19).split(" ")[0]
             : sleep + " " + t(20), sleep != 0);
     }
-        class DiscView extends View {
+    class DiscView extends View {
         float angle = 0;
         int accentOverride = 0;
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -467,7 +478,7 @@ public class MainActivity extends Activity {
         @Override public int getOpacity() { return PixelFormat.OPAQUE; }
     }
     Drawable themeBackground() { return new TextureDrawable(themeTexture[theme()], bg()); }
-        GradientDrawable rounded(int color, int radius) {
+    GradientDrawable rounded(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color); d.setCornerRadius(radius);
         return d;
@@ -499,6 +510,7 @@ public class MainActivity extends Activity {
         v.setClickable(false);
     }
     String fmt(int ms) {
+        if (ms < 0) ms = 0;
         int s = ms / 1000;
         return String.format(Locale.US, "%d:%02d", s / 60, s % 60);
     }
@@ -541,6 +553,8 @@ public class MainActivity extends Activity {
         tick();
         loadSources();
         syncFromService();
+        timeText.setOnClickListener(v -> showTimeInput());
+        timeText2.setOnClickListener(v -> showTimeInput());
     }
     void syncFromService() {
         if (current() >= 0 && current() < PlaybackService.names.size()) {
@@ -548,8 +562,10 @@ public class MainActivity extends Activity {
             nowText2.setText(PlaybackService.names.get(current()));
             if (player() != null) {
                 try {
-                    seekBar.setMax(player().getDuration());
-                    seekBar2.setMax(player().getDuration());
+                    if (player().getDuration() > 0) {
+                        seekBar.setMax(player().getDuration());
+                        seekBar2.setMax(player().getDuration());
+                    }
                     setPlaying(player().isPlaying());
                 } catch (Exception ignored) {}
             }
@@ -586,7 +602,7 @@ public class MainActivity extends Activity {
         prefs.edit().putStringSet("favs", set).apply();
         if (favOnly) filter(""); else adapter.notifyDataSetChanged();
     }
-        void showSource() {
+    void showSource() {
         try {
             JSONArray a = new JSONArray(prefs.getString("folders", "[]"));
             String[] items = new String[a.length() + 1];
@@ -655,44 +671,42 @@ public class MainActivity extends Activity {
             }).setNegativeButton(t(8), null).show();
     }
     void longMenu(final int idx) {
-    String[] o = {"إضافة إلى قائمة", "إزالة من القائمة فقط", "حذف الملف نهائيًا"};
-    new AlertDialog.Builder(this).setTitle(names.get(idx))
-        .setItems(o, (d, w) -> {
-            if (w == 0) addToList(idx);
-            else confirmDelete(idx, w == 2);
-        }).show();
-}
-
-void confirmDelete(final int idx, final boolean file) {
-    new AlertDialog.Builder(this)
-        .setTitle(file ? "حذف الملف نهائيًا؟" : "إزالة من القائمة؟")
-        .setMessage(names.get(idx))
-        .setPositiveButton("حذف", (d, w) -> doDelete(idx, file))
-        .setNegativeButton("إلغاء", null).show();
-}
-
-void doDelete(int idx, boolean file) {
-    Uri u = uris.get(idx);
-    if (file) {
-        try {
-            if (!DocumentsContract.deleteDocument(getContentResolver(), u)) {
+        String[] o = {"إضافة إلى قائمة", "إزالة من القائمة فقط", "حذف الملف نهائيًا"};
+        new AlertDialog.Builder(this).setTitle(names.get(idx))
+            .setItems(o, (d, w) -> {
+                if (w == 0) addToList(idx);
+                else confirmDelete(idx, w == 2);
+            }).show();
+    }
+    void confirmDelete(final int idx, final boolean file) {
+        new AlertDialog.Builder(this)
+            .setTitle(file ? "حذف الملف نهائيًا؟" : "إزالة من القائمة؟")
+            .setMessage(names.get(idx))
+            .setPositiveButton("حذف", (d, w) -> doDelete(idx, file))
+            .setNegativeButton("إلغاء", null).show();
+    }
+    void doDelete(int idx, boolean file) {
+        Uri u = uris.get(idx);
+        if (file) {
+            try {
+                if (!DocumentsContract.deleteDocument(getContentResolver(), u)) {
+                    Toast.makeText(this, "تعذّر حذف الملف", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+            } catch (Exception e) {
                 Toast.makeText(this, "تعذّر حذف الملف", Toast.LENGTH_SHORT).show();
                 return;
             }
-        } catch (Exception e) {
-            Toast.makeText(this, "تعذّر حذف الملف", Toast.LENGTH_SHORT).show();
-            return;
         }
+        java.util.Set<String> h = new java.util.HashSet<>(
+            prefs.getStringSet("hidden", new java.util.HashSet<>()));
+        h.add(u.toString());
+        prefs.edit().putStringSet("hidden", h).apply();
+        for (int i = allUris.size() - 1; i >= 0; i--) {
+            if (allUris.get(i).equals(u)) { allUris.remove(i); allNames.remove(i); }
+        }
+        filter("");
     }
-    java.util.Set<String> h = new java.util.HashSet<>(
-        prefs.getStringSet("hidden", new java.util.HashSet<>()));
-    h.add(u.toString());
-    prefs.edit().putStringSet("hidden", h).apply();
-    for (int i = allUris.size() - 1; i >= 0; i--) {
-        if (allUris.get(i).equals(u)) { allUris.remove(i); allNames.remove(i); }
-    }
-    filter("");
-}
     void addToList(int idx) {
         try {
             JSONObject o = new JSONObject(prefs.getString("lists", "{}"));
@@ -719,7 +733,7 @@ void doDelete(int idx, boolean file) {
             Toast.makeText(this, listName, Toast.LENGTH_SHORT).show();
         } catch (Exception ignored) {}
     }
-        void show(LinearLayout v) {
+    void show(LinearLayout v) {
         mainView.setVisibility(v == mainView ? View.VISIBLE : View.GONE);
         playerView.setVisibility(v == playerView ? View.VISIBLE : View.GONE);
         settingsView.setVisibility(v == settingsView ? View.VISIBLE : View.GONE);
@@ -760,6 +774,7 @@ void doDelete(int idx, boolean file) {
         HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
         con.setConnectTimeout(15000);
         con.setReadTimeout(15000);
+        con.setRequestProperty("User-Agent", "Sawtiyati/1.0");
         BufferedReader br = new BufferedReader(
             new InputStreamReader(con.getInputStream(), "UTF-8"));
         StringBuilder sb = new StringBuilder();
@@ -861,7 +876,7 @@ void doDelete(int idx, boolean file) {
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> libStatus.setText(t(37)));
-                            }
+            }
         }).start();
     }
     void openLibraryItem(int pos, boolean download) {
@@ -933,7 +948,7 @@ void doDelete(int idx, boolean file) {
         backBtn.setOnClickListener(v -> show(mainView));
         row.addView(backBtn);
         EditText query = new EditText(this);
-        query.setHint("YouTube");
+        query.setHint("Radio");
         query.setTextColor(fg());
         query.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
         query.setSingleLine(true);
@@ -941,35 +956,153 @@ void doDelete(int idx, boolean file) {
         query.setPadding(36, 28, 36, 28);
         query.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(query);
-        Button go = new Button(this);
-        go.setText("▶");
-        go.setTextColor(Color.WHITE);
-        go.setBackground(rounded(Color.parseColor("#FF0000"), 40));
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(150, 130);
-        glp.setMargins(14, 0, 0, 0);
-        go.setLayoutParams(glp);
-        row.addView(go);
+        countryBtn = new Button(this);
+        countryBtn.setText(countryNames[prefs.getInt("radioCountry", 1)]);
+        countryBtn.setAllCaps(false);
+        countryBtn.setTextColor(Color.WHITE);
+        countryBtn.setBackground(rounded(accent(), 40));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, 130);
+        clp.setMargins(14, 0, 0, 0);
+        countryBtn.setLayoutParams(clp);
+        countryBtn.setOnClickListener(v ->
+            new AlertDialog.Builder(this)
+                .setItems(countryNames, (d, w) -> {
+                    prefs.edit().putInt("radioCountry", w).apply();
+                    countryBtn.setText(countryNames[w]);
+                    loadRadio();
+                }).show());
+        row.addView(countryBtn);
+        Button fmBtn = new Button(this);
+        fmBtn.setText("FM");
+        fmBtn.setAllCaps(false);
+        fmBtn.setTextColor(fg());
+        fmBtn.setBackground(rounded(card(), 40));
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, 130);
+        flp.setMargins(14, 0, 0, 0);
+        fmBtn.setLayoutParams(flp);
+        fmBtn.setOnClickListener(v -> checkFm());
+        row.addView(fmBtn);
         root.addView(row);
-        web = new WebView(this);
-        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, 0, 1);
-        wlp.setMargins(0, 20, 0, 0);
-        web.setLayoutParams(wlp);
-        web.getSettings().setJavaScriptEnabled(true);
-        web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setMediaPlaybackRequiresUserGesture(false);
-        web.setWebViewClient(new WebViewClient());
-        web.loadUrl("https://m.youtube.com");
-        root.addView(web);
-        go.setOnClickListener(v -> {
-            String q = query.getText().toString().trim();
-            if (!q.isEmpty()) {
-                try {
-                    web.loadUrl("https://m.youtube.com/results?search_query="
-                        + URLEncoder.encode(q, "UTF-8"));
-                } catch (Exception ignored) {}
+        radioStatus = label("...", 13);
+        radioStatus.setAlpha(0.7f);
+        root.addView(radioStatus);
+        ListView list = new ListView(this);
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
+        list.setBackground(rounded(card(), 40));
+        list.setPadding(20, 10, 20, 10);
+        list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
+        list.setDividerHeight(2);
+        radioAdapter = new ArrayAdapter<String>(this,
+                android.R.layout.simple_list_item_1, radioNames) {
+            @Override public View getView(int pos, View convert, ViewGroup parent) {
+                LinearLayout r = new LinearLayout(MainActivity.this);
+                r.setOrientation(LinearLayout.HORIZONTAL);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                r.setPadding(10, 24, 10, 24);
+                TextView tv = new TextView(MainActivity.this);
+                tv.setText(radioNames.get(pos));
+                tv.setTextColor(fg());
+                tv.setTextSize(textSize(16));
+                tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+                marquee(tv);
+                r.addView(tv);
+                IconView play = icon("play", 115);
+                play.filled = true;
+                play.setOnClickListener(v -> playRadio(pos));
+                r.addView(play);
+                return r;
             }
+        };
+        list.setAdapter(radioAdapter);
+        list.setOnItemClickListener((p, v, pos, id) -> playRadio(pos));
+        root.addView(list);
+        query.addTextChangedListener(new TextWatcher() {
+            public void afterTextChanged(Editable s) {
+                String q = s.toString().toLowerCase();
+                for (int i = 0; i < radioNames.size(); i++) {
+                    View child = list.getChildAt(i - list.getFirstVisiblePosition());
+                    if (child != null) child.setVisibility(
+                        radioNames.get(i).toLowerCase().contains(q)
+                            ? View.VISIBLE : View.GONE);
+                }
+            }
+            public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
+            public void onTextChanged(CharSequence s, int a, int c, int d) {}
         });
         return root;
+    }
+    void loadRadio() {
+        int ci = prefs.getInt("radioCountry", 1);
+        String cc = countryCodes[ci];
+        radioStatus.setText(t(36));
+        new Thread(() -> {
+            try {
+                String url = cc.isEmpty()
+                    ? "https://de1.api.radio-browser.info/json/stations/topvote/80"
+                    : "https://de1.api.radio-browser.info/json/stations/"
+                      + "bycountrycodeexact/" + cc
+                      + "?order=votes&reverse=true&hidebroken=true&limit=80";
+                JSONArray a = new JSONArray(fetch(url));
+                ArrayList<String> n = new ArrayList<>(), u = new ArrayList<>();
+                for (int i = 0; i < a.length(); i++) {
+                    JSONObject s = a.getJSONObject(i);
+                    String stream = s.optString("url_resolved", "");
+                    String name = s.optString("name", "").trim();
+                    if (!stream.isEmpty() && !name.isEmpty() && !n.contains(name)) {
+                        n.add(name); u.add(stream);
+                    }
+                }
+                runOnUiThread(() -> {
+                    radioNames.clear(); radioNames.addAll(n);
+                    radioUrls.clear(); radioUrls.addAll(u);
+                    radioAdapter.notifyDataSetChanged();
+                    radioStatus.setText(countryNames[ci] + "  •  " + n.size());
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> radioStatus.setText(t(37)));
+            }
+        }).start();
+    }
+    void playRadio(int pos) {
+        PlaybackService.uris = new ArrayList<>();
+        PlaybackService.names = new ArrayList<>();
+        for (int i = 0; i < radioUrls.size(); i++) {
+            PlaybackService.uris.add(Uri.parse(radioUrls.get(i)));
+            PlaybackService.names.add(radioNames.get(i));
+        }
+        PlaybackService.play(this, pos, 0);
+        show(playerView);
+        handler.postDelayed(() -> { initEq(); syncFromService(); }, 1500);
+    }
+    void checkFm() {
+        PackageManager pm = getPackageManager();
+        String found = null;
+        for (android.content.pm.PackageInfo pi : pm.getInstalledPackages(0)) {
+            String p = pi.packageName.toLowerCase();
+            if (p.contains("fmradio") || p.endsWith(".fm")
+                    || p.contains("radio.fm")) {
+                found = pi.packageName;
+                break;
+            }
+        }
+        boolean feature = pm.hasSystemFeature("android.hardware.fm")
+            || pm.hasSystemFeature("com.mediatek.fmradio");
+        if (found != null) {
+            Intent i = pm.getLaunchIntentForPackage(found);
+            if (i != null) {
+                Toast.makeText(this, "FM: " + found, Toast.LENGTH_LONG).show();
+                startActivity(i);
+                return;
+            }
+        }
+        String msg = feature
+            ? "الهاتف فيه قطعة FM ولكن الشركة ما عطاتش تطبيقا لتشغيلها، أو خاص سماعات سلكية كهوائي."
+            : "هاد الهاتف ما فيهش راديو FM مفعّل من الشركة المصنعة، لذلك ما يمكنش التقاط الموجات. الراديو بالإنترنت هو البديل.";
+        new AlertDialog.Builder(this)
+            .setTitle("FM Tuner")
+            .setMessage(msg)
+            .setPositiveButton("OK", null)
+            .show();
     }
 
     LinearLayout buildMain() {
@@ -981,7 +1114,7 @@ void doDelete(int idx, boolean file) {
         GradientDrawable hd = new GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             new int[]{accent(), bg()});
-                hd.setCornerRadius(48);
+        hd.setCornerRadius(48);
         header.setBackground(hd);
         TextView title = new TextView(this);
         title.setText(t(0));
@@ -1005,7 +1138,7 @@ void doDelete(int idx, boolean file) {
         toolbar.setPadding(0, 18, 0, 10);
         toolbar.addView(toolItem("folder", t(33), v -> showSource()));
         toolbar.addView(toolItem("book", t(34), v -> show(libraryView)));
-        toolbar.addView(toolItem("youtube", "YouTube", v -> show(youtubeView)));
+        toolbar.addView(toolItem("radio", "Radio", v -> { show(youtubeView); loadRadio(); }));
         toolbar.addView(toolItem("palette", t(4), v -> show(themeView)));
         toolbar.addView(toolItem("gear", t(5), v -> show(settingsView)));
         root.addView(toolbar);
@@ -1114,7 +1247,7 @@ void doDelete(int idx, boolean file) {
         });
         return root;
     }
-        void afterTrackChange() {
+    void afterTrackChange() {
         handler.postDelayed(this::syncFromService, 300);
         adapter.notifyDataSetChanged();
     }
@@ -1145,11 +1278,42 @@ void doDelete(int idx, boolean file) {
     SeekBar.OnSeekBarChangeListener seekListener() {
         return new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar sb, int p, boolean u) {
-                if (u && player() != null) player().seekTo(p);
+                if (u && player() != null) {
+                    String s = fmt(p) + " / " + fmt(player().getDuration());
+                    timeText.setText(s);
+                    timeText2.setText(s);
+                }
             }
             public void onStartTrackingTouch(SeekBar sb) { seeking = true; }
-            public void onStopTrackingTouch(SeekBar sb) { seeking = false; }
+            public void onStopTrackingTouch(SeekBar sb) {
+                seeking = false;
+                if (player() != null) player().seekTo(sb.getProgress());
+            }
         };
+    }
+    void showTimeInput() {
+        if (player() == null || player().getDuration() <= 0) return;
+        EditText e = new EditText(this);
+        e.setHint("12:30");
+        e.setInputType(InputType.TYPE_CLASS_TEXT);
+        e.setText(fmt(player().getCurrentPosition()));
+        e.setSelection(e.getText().length());
+        new AlertDialog.Builder(this)
+            .setTitle(fmt(player().getDuration()))
+            .setView(e)
+            .setPositiveButton("OK", (d, w) -> {
+                try {
+                    String[] p = e.getText().toString().trim().split(":");
+                    int sec = 0;
+                    for (String part : p)
+                        sec = sec * 60 + Integer.parseInt(part.trim());
+                    int ms = Math.max(0, Math.min(sec * 1000,
+                        player().getDuration()));
+                    player().seekTo(ms);
+                } catch (Exception ignored) {}
+            })
+            .setNegativeButton(t(8), null)
+            .show();
     }
 
     LinearLayout buildPlayer() {
@@ -1235,7 +1399,7 @@ void doDelete(int idx, boolean file) {
         LinearLayout preview = new LinearLayout(this);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setGravity(Gravity.CENTER);
-                preview.setPadding(30, 30, 30, 30);
+        preview.setPadding(30, 30, 30, 30);
         preview.setBackground(new TextureDrawable(themeTexture[th],
             Color.parseColor(themeBg[th])));
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, -2);
@@ -1360,7 +1524,7 @@ void doDelete(int idx, boolean file) {
             for (short i = 0; i < eq.getNumberOfPresets(); i++) {
                 final short p = i;
                 Button pb = pillBtn(eq.getPresetName(p));
-                                pb.setOnClickListener(v -> { eq.usePreset(p); saveEqLevels(); refreshEq(); });
+                pb.setOnClickListener(v -> { eq.usePreset(p); saveEqLevels(); refreshEq(); });
                 root.addView(pb);
             }
             root.addView(label(t(28), 17));
@@ -1484,7 +1648,7 @@ void doDelete(int idx, boolean file) {
         if (frame == null) return;
         frame.removeView(settingsView);
         settingsView = buildSettings();
-                frame.addView(settingsView);
+        frame.addView(settingsView);
         show(settingsView);
     }
     void setSleepTimer(int minutes) {
@@ -1492,16 +1656,15 @@ void doDelete(int idx, boolean file) {
         if (minutes > 0) {
             sleepRunnable = () -> {
                 if (player() != null && player().isPlaying()) {
-                    player().pause();
+                    PlaybackService.pause(this);
                     setPlaying(false);
-                    PlaybackService.refreshNotification();
                 }
             };
             handler.postDelayed(sleepRunnable, minutes * 60_000L);
         }
     }
     void skip(int dir) {
-        if (player() == null) return;
+        if (player() == null || player().getDuration() <= 0) return;
         int target = player().getCurrentPosition() + dir * prefs.getInt("skip", 15) * 1000;
         player().seekTo(Math.max(0, Math.min(target, player().getDuration())));
     }
@@ -1600,15 +1763,15 @@ void doDelete(int idx, boolean file) {
                 }
         }
         if (curList == null) {
-    java.util.Set<String> hid = prefs.getStringSet("hidden", null);
-    if (hid != null && !hid.isEmpty()) {
-        for (int i = names.size() - 1; i >= 0; i--) {
-            if (hid.contains(uris.get(i).toString())) {
-                names.remove(i);
-                uris.remove(i);
+            java.util.Set<String> hid = prefs.getStringSet("hidden", null);
+            if (hid != null && !hid.isEmpty()) {
+                for (int i = names.size() - 1; i >= 0; i--) {
+                    if (hid.contains(uris.get(i).toString())) {
+                        names.remove(i);
+                        uris.remove(i);
+                    }
+                }
             }
-        }
-    }
         }
         if (adapter != null) adapter.notifyDataSetChanged();
     }
@@ -1647,16 +1810,20 @@ void doDelete(int idx, boolean file) {
         handler.postDelayed(() -> {
             if (player() != null) {
                 try {
-                    if (!seeking) {
-                                                seekBar.setMax(player().getDuration());
-                        seekBar2.setMax(player().getDuration());
+                    int dur = player().getDuration();
+                    if (!seeking && dur > 0) {
+                        seekBar.setMax(dur);
+                        seekBar2.setMax(dur);
                         seekBar.setProgress(player().getCurrentPosition());
                         seekBar2.setProgress(player().getCurrentPosition());
                     }
-                    String tt = fmt(player().getCurrentPosition())
-                        + " / " + fmt(player().getDuration());
-                    timeText.setText(tt);
-                    timeText2.setText(tt);
+                    if (!seeking) {
+                        String tt = dur > 0
+                            ? fmt(player().getCurrentPosition()) + " / " + fmt(dur)
+                            : "Radio";
+                        timeText.setText(tt);
+                        timeText2.setText(tt);
+                    }
                     setPlaying(player().isPlaying());
                     if (current() >= 0 && current() < PlaybackService.names.size()) {
                         String nm = PlaybackService.names.get(current());
@@ -1677,9 +1844,7 @@ void doDelete(int idx, boolean file) {
         savePosition();
     }
     @Override public void onBackPressed() {
-        if (youtubeView.getVisibility() == View.VISIBLE && web.canGoBack()) {
-            web.goBack();
-        } else if (playerView.getVisibility() == View.VISIBLE
+        if (playerView.getVisibility() == View.VISIBLE
                 || youtubeView.getVisibility() == View.VISIBLE
                 || libraryView.getVisibility() == View.VISIBLE
                 || settingsView.getVisibility() == View.VISIBLE
