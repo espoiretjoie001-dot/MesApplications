@@ -5,9 +5,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
-import android.media.AudioAttributes;
-import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -22,7 +21,6 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -30,26 +28,17 @@ import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
-
     String lang = "ar";
     String page = "home";
     String fromPage = "folder";
     String country = "MA";
     String currentLogo = "";
     String currentTitle = "";
-
     ArrayList<String> names = new ArrayList<>();
     ArrayList<String> urls = new ArrayList<>();
     ArrayList<String> logos = new ArrayList<>();
-
-    MediaPlayer player;
-    boolean preparing = false;
-    boolean playing = false;
     Handler handler = new Handler(Looper.getMainLooper());
     HashMap<String, Bitmap> logoCache = new HashMap<>();
-
-    LinearLayout root;
-    TextView titleView;
     ImageView disc;
     Button playBtn;
     float angle = 0;
@@ -64,17 +53,21 @@ public class MainActivity extends Activity {
         return new Locale("", cc).getDisplayCountry(new Locale(lang));
     }
 
-    @Override
-    protected void onCreate(Bundle b) {
+    @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         lang = getSharedPreferences("app", MODE_PRIVATE)
             .getString("lang", "ar");
+        PlaybackService.onStateChanged = () -> {
+            if (playBtn != null) playBtn.setText(
+                PlaybackService.playing || PlaybackService.preparing
+                    ? "⏸" : "▶");
+        };
         showHome();
         handler.postDelayed(this::spin, 50);
     }
 
     void spin() {
-        if (playing && disc != null) {
+        if (PlaybackService.playing && disc != null) {
             angle = (angle + 1.5f) % 360;
             disc.setRotation(angle);
         }
@@ -82,18 +75,16 @@ public class MainActivity extends Activity {
     }
 
     LinearLayout base(String title) {
-        root = new LinearLayout(this);
+        LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Color.parseColor("#121212"));
         root.setPadding(40, 50, 40, 40);
-
-        titleView = new TextView(this);
-        titleView.setText(title);
-        titleView.setTextColor(Color.WHITE);
-        titleView.setTextSize(24);
-        titleView.setGravity(Gravity.CENTER);
-        root.addView(titleView);
-
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextColor(Color.WHITE);
+        tv.setTextSize(24);
+        tv.setGravity(Gravity.CENTER);
+        root.addView(tv);
         ScrollView sv = new ScrollView(this);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -112,18 +103,18 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    TextView label(LinearLayout box, String text) {
+    void label(LinearLayout box, String text) {
         TextView tv = new TextView(this);
         tv.setText(text);
         tv.setTextColor(Color.LTGRAY);
         tv.setGravity(Gravity.CENTER);
         box.addView(tv);
-        return tv;
     }
 
     void showHome() {
         page = "home";
-        LinearLayout box = base(t("الموسيقى", "Music", "Musique"));
+        disc = null;
+        LinearLayout box = base(t("صوتياتي", "Sawtiyati", "Sawtiyati"));
         btn(box, t("المجلد", "Folder", "Dossier"), v -> pickFolder());
         btn(box, t("الراديو", "Radio", "Radio"), v -> showRadio());
         btn(box, t("راديو FM", "FM Radio", "Radio FM"), v -> showFm());
@@ -142,14 +133,12 @@ public class MainActivity extends Activity {
         showHome();
     }
 
-    // ---------- المجلد ----------
     void pickFolder() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-        startActivityForResult(i, 1);
+        startActivityForResult(
+            new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), 1);
     }
 
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
+    @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == 1 && res == RESULT_OK && data != null) {
             Uri tree = data.getData();
@@ -164,7 +153,8 @@ public class MainActivity extends Activity {
 
     void scanFolder(Uri tree, String docId, int depth) {
         if (depth > 3 || names.size() >= 300) return;
-        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId);
+        Uri children = DocumentsContract
+            .buildChildDocumentsUriUsingTree(tree, docId);
         try (android.database.Cursor c = getContentResolver().query(children,
                 new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                     DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -187,16 +177,14 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {}
     }
 
-    // ---------- الراديو ----------
     void showRadio() {
         page = "radio";
+        disc = null;
         LinearLayout box = base(t("الراديو", "Radio", "Radio"));
         String[] codes = {"MA", "DZ", "TN", "EG", "LB", "SA", "AE",
             "FR", "ES", "GB", "US", "DE", "IT", "TR"};
         label(box, t("اختر البلد", "Choose country", "Choisir le pays"));
-        for (String cc : codes) {
-            btn(box, countryName(cc), v -> loadRadio(cc));
-        }
+        for (String cc : codes) btn(box, countryName(cc), v -> loadRadio(cc));
         btn(box, t("رجوع", "Back", "Retour"), v -> showHome());
     }
 
@@ -220,7 +208,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    // ---------- FM ----------
     void showFm() {
         page = "fm";
         names.clear(); urls.clear(); logos.clear();
@@ -244,9 +231,9 @@ public class MainActivity extends Activity {
             + t("طنجة", "Tangier", "Tanger"));
     }
 
-    // ---------- المكتبة الحرة ----------
     void showFree() {
         page = "free";
+        disc = null;
         LinearLayout box = base(
             t("المكتبة الحرة", "Free Library", "Bibliothèque libre"));
         EditText input = new EditText(this);
@@ -282,9 +269,9 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    // ---------- القائمة ----------
     void showList(String title) {
         page = "list";
+        disc = null;
         LinearLayout box = base(title);
         if (names.isEmpty())
             label(box, t("لا توجد نتائج", "No results", "Aucun résultat"));
@@ -304,7 +291,6 @@ public class MainActivity extends Activity {
                 play(urls.get(index));
                 showPlayer();
             });
-            b.setSingleLine(false);
             b.setEllipsize(TextUtils.TruncateAt.END);
             b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         }
@@ -319,13 +305,13 @@ public class MainActivity extends Activity {
         else showHome();
     }
 
-    // ---------- المشغل ----------
     void showPlayer() {
         page = "player";
         LinearLayout box = base(currentTitle);
         disc = new ImageView(this);
         int size = (int) (260 * getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(size, size);
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(size, size);
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         lp.topMargin = 60;
         lp.bottomMargin = 60;
@@ -335,7 +321,8 @@ public class MainActivity extends Activity {
         } else {
             disc.setImageResource(android.R.drawable.ic_media_play);
         }
-        playBtn = btn(box, playing || preparing ? "⏸" : "▶", v -> toggle());
+        playBtn = btn(box, PlaybackService.playing
+            || PlaybackService.preparing ? "⏸" : "▶", v -> toggle());
         btn(box, t("رجوع", "Back", "Retour"), v -> backFromPlayer());
     }
 
@@ -363,78 +350,30 @@ public class MainActivity extends Activity {
                 Bitmap b = BitmapFactory.decodeStream(new URL(url).openStream());
                 if (b != null) {
                     logoCache.put(url, b);
-                    runOnUiThread(() -> { if (disc != null) disc.setImageBitmap(b); });
+                    runOnUiThread(() -> {
+                        if (disc != null) disc.setImageBitmap(b);
+                    });
                 }
             } catch (Exception ignored) {}
         }).start();
     }
 
     void play(String url) {
-        stopPlayer();
-        try {
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                .build());
-            player.setDataSource(this, Uri.parse(url));
-            preparing = true;
-            player.setOnPreparedListener(mp -> {
-                preparing = false;
-                playing = true;
-                mp.start();
-                if (playBtn != null) playBtn.setText("⏸");
-            });
-            player.setOnErrorListener((mp, what, extra) -> {
-                preparing = false;
-                playing = false;
-                Toast.makeText(this,
-                    t("لا يعمل، جرّب آخر", "Not working, try another",
-                      "Ne fonctionne pas, essayez un autre"),
-                    Toast.LENGTH_SHORT).show();
-                if (playBtn != null) playBtn.setText("▶");
-                return true;
-            });
-            player.prepareAsync();
-            handler.postDelayed(() -> {
-                if (preparing) {
-                    preparing = false;
-                    stopPlayer();
-                    Toast.makeText(this,
-                        t("لا يستجيب", "Not responding", "Pas de réponse"),
-                        Toast.LENGTH_SHORT).show();
-                    if (playBtn != null) playBtn.setText("▶");
-                }
-            }, 12000);
-        } catch (Exception e) {
-            Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
-        }
+        Intent i = new Intent(this, PlaybackService.class);
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+        else startService(i);
+        handler.postDelayed(() -> {
+            if (PlaybackService.instance != null)
+                PlaybackService.instance.play(url, currentTitle, currentLogo);
+        }, 300);
     }
 
     void toggle() {
-        if (player == null) return;
-        if (playing) {
-            player.pause();
-            playing = false;
-            playBtn.setText("▶");
-        } else if (!preparing) {
-            player.start();
-            playing = true;
-            playBtn.setText("⏸");
-        }
+        if (PlaybackService.instance != null)
+            PlaybackService.instance.toggle();
     }
 
-    void stopPlayer() {
-        if (player != null) {
-            try { player.stop(); } catch (Exception ignored) {}
-            player.release();
-            player = null;
-        }
-        playing = false;
-    }
-
-    @Override
-    public void onBackPressed() {
+    @Override public void onBackPressed() {
         if (page.equals("player")) backFromPlayer();
         else if (page.equals("list")) backFromList();
         else if (!page.equals("home")) showHome();
