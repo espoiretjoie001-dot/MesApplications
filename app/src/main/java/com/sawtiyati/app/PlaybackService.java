@@ -1,9 +1,11 @@
 package com.sawtiyati.app;
 import android.app.*;
+import android.bluetooth.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
 import android.graphics.*;
 import android.media.*;
+import android.media.audiofx.LoudnessEnhancer;
 import android.media.session.*;
 import android.net.Uri;
 import android.os.*;
@@ -17,6 +19,13 @@ public class PlaybackService extends Service {
     static PlaybackService instance;
     static MediaSession session;
     static boolean preparing = false;
+    static boolean userPaused = false;
+    static boolean resumeAfterFocus = false;
+    static long btIgnoreUntil = 0;
+    static LoudnessEnhancer loud;
+    AudioManager audioManager;
+    AudioFocusRequest focusRequest;
+    BroadcastReceiver btReceiver;
 
     String[][] L = {
         {"يشتغل الآن","متوقف","السابق","التالي","تشغيل","إيقاف","إغلاق","صوتياتي"},
@@ -31,6 +40,84 @@ public class PlaybackService extends Service {
     }
 
     @Override public IBinder onBind(Intent i) { return null; }
+
+    AudioManager.OnAudioFocusChangeListener focusListener = change -> {
+        if (player == null || preparing) return;
+        try {
+            if (change == AudioManager.AUDIOFOCUS_LOSS
+                    || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                if (player.isPlaying()) {
+                    resumeAfterFocus =
+                        change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                        && !userPaused;
+                    player.pause();
+                    refreshNotification();
+                }
+            } else if (change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                player.setVolume(0.2f, 0.2f);
+            } else if (change == AudioManager.AUDIOFOCUS_GAIN) {
+                player.setVolume(1f, 1f);
+                if (resumeAfterFocus && !userPaused) {
+                    player.start();
+                    applySpeed(this);
+                }
+                resumeAfterFocus = false;
+                refreshNotification();
+            }
+        } catch (Exception ignored) {}
+    };
+
+    void requestFocus() {
+        if (audioManager == null)
+            audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26) {
+            if (focusRequest == null) {
+                focusRequest = new AudioFocusRequest.Builder(
+                        AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build())
+                    .setOnAudioFocusChangeListener(focusListener)
+                    .build();
+            }
+            audioManager.requestAudioFocus(focusRequest);
+        } else {
+            audioManager.requestAudioFocus(focusListener,
+                AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+    }
+
+    @Override public void onCreate() {
+        super.onCreate();
+        instance = this;
+        btReceiver = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                btIgnoreUntil = System.currentTimeMillis() + 2500;
+            }
+        };
+        IntentFilter f = new IntentFilter();
+        f.addAction(BluetoothDevice.ACTION_ACL_CONNECTED);
+        f.addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED);
+        f.addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        registerReceiver(btReceiver, f);
+    }
+
+    @Override public void onTaskRemoved(Intent rootIntent) {
+        stopPlayer();
+        if (session != null) { session.setActive(false); session.release(); session = null; }
+        stopForeground(true);
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override public void onDestroy() {
+        if (btReceiver != null) {
+            try { unregisterReceiver(btReceiver); } catch (Exception ignored) {}
+            btReceiver = null;
+        }
+        super.onDestroy();
+    }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         instance = this;
@@ -55,15 +142,18 @@ public class PlaybackService extends Service {
                     break;
             }
         }
-        return START_STICKY;
+        return START_NOT_STICKY;
     }
 
     void initSession() {
         if (session != null) return;
         session = new MediaSession(this, "SawtiyatiSession");
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { toggle(PlaybackService.this); }
-            @Override public void onPause() { toggle(PlaybackService.this); }
+            @Override public void onPlay() {
+                if (System.currentTimeMillis() < btIgnoreUntil) return;
+                resume(PlaybackService.this);
+            }
+            @Override public void onPause() { pause(PlaybackService.this); }
             @Override public void onSkipToNext() { next(PlaybackService.this); }
             @Override public void onSkipToPrevious() { prev(PlaybackService.this); }
             @Override public void onSeekTo(long pos) {
@@ -84,6 +174,7 @@ public class PlaybackService extends Service {
             NotificationChannel ch = new NotificationChannel(
                 "playback", "Playback", NotificationManager.IMPORTANCE_LOW);
             ch.setShowBadge(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
     }
@@ -130,6 +221,7 @@ public class PlaybackService extends Service {
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setLargeIcon(artwork())
             .setContentIntent(openPi)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -171,9 +263,11 @@ public class PlaybackService extends Service {
                                 : PlaybackState.STATE_PAUSED,
                       position, playing ? 1f : 0f)
             .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                | PlaybackState.ACTION_PLAY_PAUSE
                 | PlaybackState.ACTION_SKIP_TO_NEXT
                 | PlaybackState.ACTION_SKIP_TO_PREVIOUS
-                | PlaybackState.ACTION_SEEK_TO)
+                | PlaybackState.ACTION_SEEK_TO
+                | PlaybackState.ACTION_STOP)
             .build());
     }
 
@@ -191,8 +285,20 @@ public class PlaybackService extends Service {
         else ctx.startService(i);
     }
 
+    static void attachLoudness() {
+        try {
+            if (loud != null) { loud.release(); loud = null; }
+            if (player != null) {
+                loud = new LoudnessEnhancer(player.getAudioSessionId());
+                loud.setTargetGain(700);
+                loud.setEnabled(true);
+            }
+        } catch (Exception ignored) {}
+    }
+
     public static void stopPlayer() {
         preparing = false;
+        if (loud != null) { try { loud.release(); } catch (Exception ignored) {} loud = null; }
         if (player != null) {
             try { if (player.isPlaying()) player.stop(); } catch (Exception ignored) {}
             try { player.reset(); } catch (Exception ignored) {}
@@ -203,6 +309,8 @@ public class PlaybackService extends Service {
 
     public static void play(Context ctx, int pos, int startAt) {
         ensureStarted(ctx);
+        if (instance != null) instance.requestFocus();
+        userPaused = false;
         stopPlayer();
         try {
             current = pos;
@@ -230,6 +338,7 @@ public class PlaybackService extends Service {
                     preparing = false;
                     if (startAt > 0) mp.seekTo(startAt);
                     mp.start();
+                    attachLoudness();
                     applySpeed(ctx);
                     refreshNotification();
                 });
@@ -238,6 +347,7 @@ public class PlaybackService extends Service {
                 player.prepare();
                 if (startAt > 0) player.seekTo(startAt);
                 player.start();
+                attachLoudness();
                 applySpeed(ctx);
             }
             handlerRefresh();
@@ -263,15 +373,34 @@ public class PlaybackService extends Service {
         else refreshNotification();
     }
 
-    public static void toggle(Context ctx) {
+    public static void resume(Context ctx) {
         if (preparing) return;
         if (player == null) {
             if (current >= 0 && current < uris.size()) play(ctx, current, 0);
             return;
         }
-        if (player.isPlaying()) player.pause();
-        else { player.start(); applySpeed(ctx); }
+        if (!player.isPlaying()) {
+            if (instance != null) instance.requestFocus();
+            userPaused = false;
+            player.start();
+            applySpeed(ctx);
+        }
         refreshNotification();
+    }
+
+    public static void pause(Context ctx) {
+        if (player != null && !preparing && player.isPlaying()) {
+            userPaused = true;
+            resumeAfterFocus = false;
+            player.pause();
+        }
+        refreshNotification();
+    }
+
+    public static void toggle(Context ctx) {
+        if (preparing) return;
+        if (player != null && player.isPlaying()) pause(ctx);
+        else resume(ctx);
     }
     public static void next(Context ctx) {
         if (current + 1 < uris.size()) play(ctx, current + 1, 0);
