@@ -211,8 +211,10 @@ public class MainActivity extends Activity {
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(5*u);
                     c.drawCircle(cx, cy, 28*u, p);
                     p.setStyle(Paint.Style.FILL);
-                    float[][] dots = {{-14,-12},{12,-16},{18,6},{-4,16}};
-                    for (float[] d : dots) c.drawCircle(cx + d[0]*u, cy + d[1]*u, 6*u, p);
+                    c.drawCircle(cx - 14*u, cy - 12*u, 6*u, p);
+                    c.drawCircle(cx + 12*u, cy - 16*u, 6*u, p);
+                    c.drawCircle(cx + 18*u, cy + 6*u, 6*u, p);
+                    c.drawCircle(cx - 4*u, cy + 16*u, 6*u, p);
                     break;
                 case "gear":
                     p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(6*u);
