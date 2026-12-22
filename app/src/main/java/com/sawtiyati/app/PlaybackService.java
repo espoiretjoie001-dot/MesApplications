@@ -1,4 +1,4 @@
-package com.example.music; // بدّلها بحزمة مشروعك
+package com.sawtiyati.app;
 
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -16,11 +16,9 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.widget.Toast;
-
 import java.net.URL;
 
 public class PlaybackService extends Service {
-
     public static PlaybackService instance;
     public static boolean playing = false;
     public static boolean preparing = false;
@@ -32,8 +30,7 @@ public class PlaybackService extends Service {
     Handler handler = new Handler(Looper.getMainLooper());
     Bitmap artwork;
 
-    @Override
-    public void onCreate() {
+    @Override public void onCreate() {
         super.onCreate();
         instance = this;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -44,8 +41,7 @@ public class PlaybackService extends Service {
         }
     }
 
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getAction() != null) {
             if (intent.getAction().equals("TOGGLE")) toggle();
             else if (intent.getAction().equals("STOP")) {
@@ -148,38 +144,31 @@ public class PlaybackService extends Service {
     }
 
     void refreshNotification() {
-        Intent open = new Intent(this, MainActivity.class);
-        PendingIntent openPi = PendingIntent.getActivity(this, 0, open,
+        PendingIntent openPi = PendingIntent.getActivity(this, 0,
+            new Intent(this, MainActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Intent toggle = new Intent(this, PlaybackService.class)
-            .setAction("TOGGLE");
-        PendingIntent togglePi = PendingIntent.getService(this, 1, toggle,
+        PendingIntent togglePi = PendingIntent.getService(this, 1,
+            new Intent(this, PlaybackService.class).setAction("TOGGLE"),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Intent stop = new Intent(this, PlaybackService.class)
-            .setAction("STOP");
-        PendingIntent stopPi = PendingIntent.getService(this, 2, stop,
+        PendingIntent stopPi = PendingIntent.getService(this, 2,
+            new Intent(this, PlaybackService.class).setAction("STOP"),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, "playback")
             : new Notification.Builder(this);
-
-        b.setContentTitle(currentTitle.isEmpty() ? "Music" : currentTitle)
+        b.setContentTitle(currentTitle.isEmpty() ? "Sawtiyati" : currentTitle)
             .setContentText(preparing ? "جار التحميل"
                 : playing ? "يشتغل الآن" : "متوقف")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(openPi)
             .setOngoing(playing || preparing)
-            .addAction(playing
-                    ? android.R.drawable.ic_media_pause
+            .addAction(playing ? android.R.drawable.ic_media_pause
                     : android.R.drawable.ic_media_play,
                 playing ? "إيقاف" : "تشغيل", togglePi)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel,
                 "إغلاق", stopPi);
         if (artwork != null) b.setLargeIcon(artwork);
-
         startForeground(1, b.build());
     }
 
@@ -187,15 +176,11 @@ public class PlaybackService extends Service {
         if (onStateChanged != null) handler.post(onStateChanged);
     }
 
-    @Override
-    public void onDestroy() {
+    @Override public void onDestroy() {
         stopPlayer();
         instance = null;
         super.onDestroy();
     }
 
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
-    }
+    @Override public IBinder onBind(Intent intent) { return null; }
 }
