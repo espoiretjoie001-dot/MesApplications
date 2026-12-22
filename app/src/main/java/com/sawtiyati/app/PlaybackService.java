@@ -11,14 +11,19 @@ import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
+import android.media.MediaMetadata;
 import android.media.MediaPlayer;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 public class PlaybackService extends Service {
     public static PlaybackService instance;
@@ -31,6 +36,7 @@ public class PlaybackService extends Service {
     public static ArrayList<String> names = new ArrayList<>(), logos = new ArrayList<>();
     Handler handler = new Handler(Looper.getMainLooper());
     Bitmap artwork;
+    MediaSession session;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -38,14 +44,61 @@ public class PlaybackService extends Service {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel ch = new NotificationChannel(
                 "playback", "Playback", NotificationManager.IMPORTANCE_LOW);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
+        session = new MediaSession(this, "Sawtiyati");
+        session.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { if (!playing) toggle(); }
+            @Override public void onPause() { if (playing) toggle(); }
+            @Override public void onSkipToNext() { next(PlaybackService.this); }
+            @Override public void onSkipToPrevious() { prev(PlaybackService.this); }
+            @Override public void onStop() { closeAll(); }
+            @Override public void onSeekTo(long pos) {
+                try { if (player != null) player.seekTo((int) pos); }
+                catch (Exception ignored) {}
+            }
+        });
+        session.setActive(true);
+    }
+
+    void updateSession() {
+        if (session == null) return;
+        long dur = -1, pos = 0;
+        try {
+            if (player != null) {
+                if (player.getDuration() > 0) dur = player.getDuration();
+                pos = player.getCurrentPosition();
+            }
+        } catch (Exception ignored) {}
+        MediaMetadata.Builder md = new MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE,
+                currentTitle.isEmpty() ? "Sawtiyati" : currentTitle)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, "Sawtiyati")
+            .putLong(MediaMetadata.METADATA_KEY_DURATION, dur);
+        if (artwork != null)
+            md.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork);
+        session.setMetadata(md.build());
+        int state = preparing ? PlaybackState.STATE_BUFFERING
+            : playing ? PlaybackState.STATE_PLAYING
+            : PlaybackState.STATE_PAUSED;
+        session.setPlaybackState(new PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                | PlaybackState.ACTION_PLAY_PAUSE
+                | PlaybackState.ACTION_SKIP_TO_NEXT
+                | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_STOP)
+            .setState(state, pos, playing ? 1f : 0f)
+            .build());
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && intent.getAction() != null) {
-            if (intent.getAction().equals("TOGGLE")) toggle();
-            else if (intent.getAction().equals("STOP")) closeAll();
+            String a = intent.getAction();
+            if (a.equals("TOGGLE")) toggle();
+            else if (a.equals("STOP")) closeAll();
+            else if (a.equals("NEXT")) next(this);
+            else if (a.equals("PREV")) prev(this);
         }
         return START_NOT_STICKY;
     }
@@ -56,6 +109,7 @@ public class PlaybackService extends Service {
         stopPlayer();
         playing = false;
         preparing = false;
+        if (session != null) session.setActive(false);
         stopForeground(true);
         getSystemService(NotificationManager.class).cancel(1);
         stopSelf();
@@ -94,8 +148,10 @@ public class PlaybackService extends Service {
     public static void refreshNotification() {
         if (instance != null) instance.showNotification();
     }
-      public void play(String url, String title, String logo) {
+
+    public void play(String url, String title, String logo) {
         stopped = false;
+        if (session != null) session.setActive(true);
         currentTitle = title;
         currentLogo = logo == null ? "" : logo;
         artwork = null;
@@ -103,11 +159,18 @@ public class PlaybackService extends Service {
         loadArtwork();
         try {
             player = new MediaPlayer();
+            player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                 .build());
-            player.setDataSource(this, Uri.parse(url));
+            if (url.startsWith("http")) {
+                HashMap<String, String> headers = new HashMap<>();
+                headers.put("User-Agent",
+                    "Mozilla/5.0 (Linux; Android) Sawtiyati/1.0");
+                headers.put("Icy-MetaData", "1");
+                player.setDataSource(this, Uri.parse(url), headers);
+            } else player.setDataSource(this, Uri.parse(url));
             preparing = true;
             notifyState();
             player.setOnPreparedListener(mp -> {
@@ -161,7 +224,7 @@ public class PlaybackService extends Service {
                     notifyState();
                     if (uris.size() > 1 && ++fails < uris.size()) next(this);
                 }
-            }, 12000);
+            }, 20000);
         } catch (Exception e) {
             preparing = false;
             if (!stopped && uris.size() > 1 && ++fails < uris.size()) next(this);
@@ -192,28 +255,30 @@ public class PlaybackService extends Service {
 
     void loadArtwork() {
         if (currentLogo.isEmpty()) return;
+        final String logo = currentLogo;
         new Thread(() -> {
             try {
-                Bitmap b = BitmapFactory.decodeStream(new URL(currentLogo).openStream());
-                if (b != null && !stopped) {
+                Bitmap b = BitmapFactory.decodeStream(new URL(logo).openStream());
+                if (b != null && !stopped && logo.equals(currentLogo)) {
                     artwork = b;
                     handler.post(PlaybackService::refreshNotification);
                 }
             } catch (Exception ignored) {}
         }).start();
     }
-      void showNotification() {
+
+    PendingIntent actionPi(String action, int code) {
+        return PendingIntent.getService(this, code,
+            new Intent(this, PlaybackService.class).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    void showNotification() {
         if (stopped) return;
+        updateSession();
         PendingIntent openPi = PendingIntent.getActivity(this, 0,
             new Intent(this, MainActivity.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent togglePi = PendingIntent.getService(this, 1,
-            new Intent(this, PlaybackService.class).setAction("TOGGLE"),
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent stopPi = PendingIntent.getService(this, 2,
-            new Intent(this, PlaybackService.class).setAction("STOP"),
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, "playback")
             : new Notification.Builder(this);
@@ -222,13 +287,22 @@ public class PlaybackService extends Service {
                 : playing ? "يشتغل الآن" : "متوقف")
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentIntent(openPi)
-            .setDeleteIntent(stopPi)
+            .setDeleteIntent(actionPi("STOP", 2))
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(playing || preparing)
+            .addAction(android.R.drawable.ic_media_previous,
+                "السابق", actionPi("PREV", 3))
             .addAction(playing ? android.R.drawable.ic_media_pause
                     : android.R.drawable.ic_media_play,
-                playing ? "إيقاف" : "تشغيل", togglePi)
+                playing ? "إيقاف" : "تشغيل", actionPi("TOGGLE", 1))
+            .addAction(android.R.drawable.ic_media_next,
+                "التالي", actionPi("NEXT", 4))
             .addAction(android.R.drawable.ic_menu_close_clear_cancel,
-                "إغلاق", stopPi);
+                "إغلاق", actionPi("STOP", 2));
+        if (session != null)
+            b.setStyle(new Notification.MediaStyle()
+                .setMediaSession(session.getSessionToken())
+                .setShowActionsInCompactView(0, 1, 2));
         if (artwork != null) b.setLargeIcon(artwork);
         startForeground(1, b.build());
     }
@@ -240,6 +314,7 @@ public class PlaybackService extends Service {
     @Override public void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         stopPlayer();
+        if (session != null) session.release();
         instance = null;
         super.onDestroy();
     }
