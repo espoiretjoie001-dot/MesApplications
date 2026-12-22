@@ -30,12 +30,13 @@ public class Sources {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
+        c.setInstanceFollowRedirects(true);
         c.setRequestProperty("User-Agent", "Sawtiyati/1.0");
         BufferedReader r = new BufferedReader(
             new InputStreamReader(c.getInputStream(), "UTF-8"));
         StringBuilder b = new StringBuilder();
         String line;
-        while ((line = r.readLine()) != null) b.append(line);
+        while ((line = r.readLine()) != null) b.append(line).append("\n");
         r.close();
         return b.toString();
     }
@@ -56,9 +57,58 @@ public class Sources {
                 .replaceAll(" +", " ").trim();
     }
 
+    static String playable(String url) {
+        if (url == null) return "";
+        String u = url.trim();
+        String low = u.toLowerCase();
+        if (!low.startsWith("http")) return "";
+        if (low.contains(".m3u8")) return "";
+        if (low.endsWith(".pls") || low.contains(".pls?")
+                || low.endsWith(".m3u") || low.contains(".m3u?")) {
+            try {
+                for (String line : fetch(u).split("\n")) {
+                    line = line.trim();
+                    int eq = line.indexOf('=');
+                    if (eq > 0 && line.substring(0, eq).toLowerCase()
+                            .startsWith("file"))
+                        line = line.substring(eq + 1).trim();
+                    if (line.toLowerCase().startsWith("http")
+                            && !line.toLowerCase().contains(".m3u8"))
+                        return line;
+                }
+            } catch (Exception ignored) {}
+            return "";
+        }
+        return u;
+    }
+
     static void add(List<Item> out, Set<String> seen, Item it) {
         if (it.url.isEmpty() || it.title.isEmpty()) return;
         if (seen.add(norm(it.title))) out.add(it);
+    }
+
+    static void addRadio(List<Item> out, Set<String> seen, Item it) {
+        it.url = playable(it.url);
+        add(out, seen, it);
+    }
+
+    static void radioBrowser(List<Item> out, Set<String> seen, String query) {
+        try {
+            JSONArray a = new JSONArray(fetch(
+                "https://de1.api.radio-browser.info/json/stations/search?"
+                + query + "&hidebroken=true&lastcheckok=1"));
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject s = a.getJSONObject(i);
+                if (s.optInt("hls", 0) == 1) continue;
+                String codec = s.optString("codec").toUpperCase();
+                if (!codec.equals("MP3") && !codec.equals("AAC")
+                        && !codec.equals("AAC+") && !codec.isEmpty())
+                    continue;
+                addRadio(out, seen, new Item(s.optString("name"), "",
+                    s.optString("url_resolved"),
+                    s.optString("favicon"), "Radio Browser"));
+            }
+        } catch (Exception ignored) {}
     }
 
     public static List<Item> radio(String cc) {
@@ -66,19 +116,12 @@ public class Sources {
         Set<String> seen = new HashSet<>();
         if (cc.equals("MA")) {
             for (String key : new String[]{"assadiss", "mohammed"}) {
-                try {
-                    JSONArray a = new JSONArray(fetch(
-                        "https://de1.api.radio-browser.info/json/stations/search?name="
-                        + key + "&countrycode=MA&hidebroken=true&limit=10"));
-                    for (int i = 0; i < a.length(); i++) {
-                        JSONObject s = a.getJSONObject(i);
-                        add(out, seen, new Item(s.optString("name"), "",
-                            s.optString("url_resolved"),
-                            s.optString("favicon"), "Radio Browser"));
-                    }
-                } catch (Exception ignored) {}
+                radioBrowser(out, seen,
+                    "name=" + key + "&countrycode=MA&limit=10");
             }
         }
+        radioBrowser(out, seen, "countrycode=" + cc
+            + "&order=clickcount&reverse=true&limit=80");
         try {
             JSONObject o = new JSONObject(fetch(
                 "https://www.onlineradios.app/api/v1/stations?country="
@@ -86,25 +129,9 @@ public class Sources {
             JSONArray a = o.getJSONArray("stations");
             for (int i = 0; i < a.length(); i++) {
                 JSONObject s = a.getJSONObject(i);
-                add(out, seen, new Item(s.optString("name"), "",
+                addRadio(out, seen, new Item(s.optString("name"), "",
                     s.optString("stream_url"), s.optString("logo_url"),
                     "Online Radios"));
-            }
-        } catch (Exception ignored) {}
-        try {
-            JSONArray a = new JSONArray(fetch(
-                "https://de1.api.radio-browser.info/json/stations/search?countrycode="
-                + cc + "&hidebroken=true&order=clickcount&reverse=true&limit=60"));
-            for (int i = 0; i < a.length(); i++) {
-                JSONObject s = a.getJSONObject(i);
-                String codec = s.optString("codec").toUpperCase();
-                String stream = s.optString("url_resolved");
-                if ((codec.equals("MP3") || codec.equals("AAC")
-                        || codec.equals("AAC+") || codec.isEmpty())
-                        && stream.startsWith("https")) {
-                    add(out, seen, new Item(s.optString("name"), "", stream,
-                        s.optString("favicon"), "Radio Browser"));
-                }
             }
         } catch (Exception ignored) {}
         return out;
