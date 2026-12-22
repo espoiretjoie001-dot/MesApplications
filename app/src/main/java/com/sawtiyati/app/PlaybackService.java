@@ -24,9 +24,10 @@ public class PlaybackService extends Service {
     public static boolean preparing = false;
     public static String currentTitle = "";
     public static String currentLogo = "";
+    public static int current = 0;
     public static Runnable onStateChanged;
 
-    MediaPlayer player;
+    public static MediaPlayer player;
     Handler handler = new Handler(Looper.getMainLooper());
     Bitmap artwork;
 
