@@ -1378,6 +1378,7 @@ tlp.setMargins(22, 0, 10, 0);
 tv.setLayoutParams(tlp);
 row.addView(tv);
 TextView val = label(value, 15);
+val.setTag(name);
 val.setAlpha(0.7f);
 row.addView(val);
 row.setOnClickListener(click);
