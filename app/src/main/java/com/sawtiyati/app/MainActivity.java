@@ -596,6 +596,7 @@ seekBar2.setMax(player().getDuration());
 setPlaying(player().isPlaying());
 } catch (Exception ignored) {}
   }
+  }}
 void loadSources(){
 String saved=prefs.getString("folders","");
 if(!saved.isEmpty()){
