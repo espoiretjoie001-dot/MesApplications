@@ -159,6 +159,7 @@ public class PlaybackService extends Service {
         loadArtwork();
         try {
             player = new MediaPlayer();
+            final MediaPlayer mp = player;
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -172,51 +173,55 @@ public class PlaybackService extends Service {
             } else player.setDataSource(this, Uri.parse(url));
             preparing = true;
             notifyState();
-            player.setOnPreparedListener(mp -> {
-                if (stopped) return;
+            player.setOnPreparedListener(p -> {
+                if (p != player || stopped) return;
                 fails = 0;
                 preparing = false;
                 playing = true;
                 if (pendingSeek > 0) {
-                    try { mp.seekTo(pendingSeek); } catch (Exception ignored) {}
+                    try { p.seekTo(pendingSeek); } catch (Exception ignored) {}
                     pendingSeek = 0;
                 }
                 try {
                     float sp = getSharedPreferences("sawtiyati", MODE_PRIVATE)
                         .getFloat("speed", 1f);
                     if (Build.VERSION.SDK_INT >= 23)
-                        mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(sp));
+                        p.setPlaybackParams(p.getPlaybackParams().setSpeed(sp));
                 } catch (Exception ignored) {}
-                mp.start();
+                p.start();
                 refreshNotification();
                 notifyState();
             });
-            player.setOnErrorListener((mp, what, extra) -> {
+            player.setOnErrorListener((p, what, extra) -> {
+                if (p != player) return true;
                 preparing = false;
                 playing = false;
                 if (!stopped) {
                     refreshNotification();
                     notifyState();
                     if (uris.size() > 1 && ++fails < uris.size())
-                        handler.postDelayed(() -> { if (!stopped) next(this); }, 600);
+                        handler.postDelayed(() -> {
+                            if (!stopped && p == player) next(this);
+                        }, 600);
                 }
                 return true;
             });
-            player.setOnCompletionListener(mp -> {
+            player.setOnCompletionListener(p -> {
+                if (p != player) return;
                 playing = false;
                 if (stopped) return;
                 refreshNotification();
                 notifyState();
-                SharedPreferences p = getSharedPreferences("sawtiyati", MODE_PRIVATE);
-                int repeat = p.getInt("repeat", 1);
+                SharedPreferences pref = getSharedPreferences("sawtiyati", MODE_PRIVATE);
+                int repeat = pref.getInt("repeat", 1);
                 if (repeat == 2) play(this, current, 0);
-                else if (p.getBoolean("autoplay", true) && uris.size() > 1
+                else if (pref.getBoolean("autoplay", true) && uris.size() > 1
                         && (current + 1 < uris.size() || repeat == 1)) next(this);
             });
             player.prepareAsync();
             refreshNotification();
             handler.postDelayed(() -> {
-                if (preparing && !stopped) {
+                if (mp == player && preparing && !stopped) {
                     preparing = false;
                     stopPlayer();
                     refreshNotification();
@@ -245,9 +250,15 @@ public class PlaybackService extends Service {
 
     void stopPlayer() {
         if (player != null) {
-            try { player.stop(); } catch (Exception ignored) {}
-            player.release();
+            MediaPlayer p = player;
             player = null;
+            try {
+                p.setOnCompletionListener(null);
+                p.setOnErrorListener(null);
+                p.setOnPreparedListener(null);
+            } catch (Exception ignored) {}
+            try { p.stop(); } catch (Exception ignored) {}
+            try { p.release(); } catch (Exception ignored) {}
         }
         playing = false;
     }
