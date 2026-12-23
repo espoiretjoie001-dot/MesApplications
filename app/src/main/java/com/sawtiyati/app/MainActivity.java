@@ -595,1362 +595,1068 @@ seekBar2.setMax(player().getDuration());
 }
 setPlaying(player().isPlaying());
 } catch (Exception ignored) {}
+  }
+void loadSources(){
+String saved=prefs.getString("folders","");
+if(!saved.isEmpty()){
+for(String s:saved.split("\n")){
+if(s.isEmpty())continue;
+try{scanFolder(Uri.parse(s));}catch(Exception ignored){}
 }
 }
-}
-@Override public boolean dispatchTouchEvent(MotionEvent e) {
-if (e.getAction() == MotionEvent.ACTION_DOWN) {
-touchX = e.getX(); touchY = e.getY(); touchTime = System.currentTimeMillis();
-}
-if (e.getAction() == MotionEvent.ACTION_UP) {
-float dx = e.getX() - touchX, dy = e.getY() - touchY;
-if (Math.abs(dx) > 220 && Math.abs(dy) < 140
-&& System.currentTimeMillis() - touchTime < 500
-&& youtubeView.getVisibility() != View.VISIBLE) {
-LinearLayout[] pages = {mainView, libraryView, playerView, settingsView};
-int idx = 0;
-for (int i = 0; i < pages.length; i++)
-if (pages[i].getVisibility() == View.VISIBLE) idx = i;
-int next = dx < 0 ? Math.min(idx + 1, pages.length - 1)
-: Math.max(idx - 1, 0);
-if (next != idx) {
-show(pages[next]);
-return true;
-}
-}
-}
-return super.dispatchTouchEvent(e);
-}
-LinearLayout toolItem(String iconType, String text, View.OnClickListener click) {
-LinearLayout box = new LinearLayout(this);
-box.setOrientation(LinearLayout.VERTICAL);
-box.setGravity(Gravity.CENTER);
-box.setPadding(10, 18, 10, 18);
-box.setBackground(rounded(card(), 40));
-LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-lp.setMargins(7, 0, 7, 0);
-box.setLayoutParams(lp);
-IconView ic = icon(iconType, 105);
-box.addView(ic);
-TextView tv = label(text, 12);
-tv.setGravity(Gravity.CENTER);
-marquee(tv);
-box.addView(tv);
-box.setOnClickListener(click);
-return box;
-}
-void setToolState(LinearLayout box, String text, boolean active) {
-if (box == null) return;
-IconView ic = (IconView) box.getChildAt(0);
-TextView tv = (TextView) box.getChildAt(1);
-tv.setText(text);
-ic.colorOverride = active ? accent() : 0;
-tv.setTextColor(active ? accent() : fg());
-ic.invalidate();
-}
-LinearLayout buildMain() {
-LinearLayout root = page();
-root.setPadding(36, 0, 36, 36);
-LinearLayout header = new LinearLayout(this);
-header.setOrientation(LinearLayout.VERTICAL);
-header.setGravity(Gravity.CENTER);
-header.setPadding(30, 120, 30, 44);
-GradientDrawable hg = new GradientDrawable(
-GradientDrawable.Orientation.TL_BR,
-new int[]{accent(), bg()});
-hg.setCornerRadii(new float[]{0,0,0,0,70,70,70,70});
-header.setBackground(hg);
-LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, -2);
-hlp.setMargins(-36, 0, -36, 0);
-header.setLayoutParams(hlp);
-IconView logo = icon("music", 150);
-logo.colorOverride = Color.WHITE;
-header.addView(logo);
-TextView title = new TextView(this);
-title.setText(t(0));
-title.setTextSize(textSize(32));
-title.setTypeface(Typeface.DEFAULT_BOLD);
-title.setTextColor(Color.WHITE);
-title.setGravity(Gravity.CENTER);
-header.addView(title);
-folderText = new TextView(this);
-folderText.setText(t(1));
-folderText.setTextColor(Color.WHITE);
-folderText.setAlpha(0.9f);
-folderText.setTextSize(14);
-folderText.setGravity(Gravity.CENTER);
-marquee(folderText);
-header.addView(folderText);
-root.addView(header);
-LinearLayout toolbar = new LinearLayout(this);
-toolbar.setOrientation(LinearLayout.HORIZONTAL);
-toolbar.setPadding(0, 18, 0, 10);
-toolbar.addView(toolItem("folder", t(33), v -> showSource()));
-toolbar.addView(toolItem("book", t(34), v -> show(libraryView)));
-toolbar.addView(toolItem("radio", t(49), v -> { show(youtubeView); loadRadio(); }));
-toolbar.addView(toolItem("palette", t(4), v -> show(themeView)));
-toolbar.addView(toolItem("gear", t(5), v -> show(settingsView)));
-root.addView(toolbar);
-LinearLayout toolbar2 = new LinearLayout(this);
-toolbar2.setOrientation(LinearLayout.HORIZONTAL);
-toolbar2.addView(toolItem("heart", t(42), v -> {
-favOnly = !favOnly; curList = null; filter("");
-}));
-toolbar2.addView(toolItem("list", t(43), v -> showLists()));
-root.addView(toolbar2);
-EditText search = new EditText(this);
-search.setHint(t(2));
-search.setTextColor(fg());
-search.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
-search.setTextSize(textSize(16));
-search.setSingleLine(true);
-search.setBackground(rounded(card(), 40));
-search.setPadding(40, 32, 40, 32);
-root.addView(search);
-ListView list = new ListView(this);
-list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-list.setBackground(rounded(card(), 40));
-list.setPadding(20, 10, 20, 10);
-list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
-list.setDividerHeight(2);
-adapter = new ArrayAdapter<String>(this,
-android.R.layout.simple_list_item_1, names) {
-@Override public View getView(int pos, View convert, ViewGroup parent) {
-boolean isCurrent = uris.get(pos).equals(
-current() >= 0 && current() < PlaybackService.uris.size()
-? PlaybackService.uris.get(current()) : null);
-LinearLayout row = new LinearLayout(MainActivity.this);
-row.setOrientation(LinearLayout.HORIZONTAL);
-row.setGravity(Gravity.CENTER_VERTICAL);
-row.setPadding(16, 26, 16, 26);
-if (isCurrent) row.setBackground(rounded(
-(accent() & 0x00FFFFFF) | 0x22000000, 30));
-if (selected.contains(uris.get(pos).toString()))
-row.setBackground(rounded((accent() & 0x00FFFFFF) | 0x33000000, 30));
-TextView num = new TextView(MainActivity.this);
-num.setText(String.valueOf(pos + 1));
-num.setTextColor(isCurrent ? accent() : fg());
-num.setAlpha(0.6f);
-num.setGravity(Gravity.CENTER);
-num.setLayoutParams(new LinearLayout.LayoutParams(90, -2));
-row.addView(num);
-TextView tv = new TextView(MainActivity.this);
-tv.setText(names.get(pos));
-tv.setTextColor(isCurrent ? accent() : fg());
-tv.setTextSize(textSize(16));
-tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-marquee(tv);
-row.addView(tv);
-TextView heart = new TextView(MainActivity.this);
-boolean fav = isFav(uris.get(pos));
-heart.setText(fav ? "♥" : "♡");
-heart.setTextSize(20);
-heart.setTextColor(fav ? Color.parseColor("#E91E63") : fg());
-heart.setPadding(24, 0, 12, 0);
-heart.setOnClickListener(v -> toggleFav(uris.get(pos)));
-row.addView(heart);
-return row;
-}
-};
-list.setAdapter(adapter);
-root.addView(list);
-LinearLayout mini = new LinearLayout(this);
-mini.setOrientation(LinearLayout.VERTICAL);
-mini.setPadding(24, 16, 24, 16);
-LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, -2);
-mlp.setMargins(0, 16, 0, 0);
-mini.setLayoutParams(mlp);
-mini.setBackground(rounded(card(), 40));
-nowText = label(t(7), 15);
-marquee(nowText);
-mini.addView(nowText);
-seekBar = new SeekBar(this);
-seekBar.setOnSeekBarChangeListener(seekListener());
-mini.addView(seekBar);
-LinearLayout miniRow = new LinearLayout(this);
-miniRow.setGravity(Gravity.CENTER);
-timeText = label("0:00 / 0:00", 13);
-timeText.setAlpha(0.7f);
-timeText.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-IconView prevBtn = icon("prev", 130);
-playBtn = icon("play", 170);
-playBtn.filled = true;
-IconView nextBtn = icon("next", 130);
-IconView expand = icon("music", 110);
-miniRow.addView(timeText);
-miniRow.addView(prevBtn);
-miniRow.addView(playBtn);
-miniRow.addView(nextBtn);
-miniRow.addView(expand);
-mini.addView(miniRow);
-root.addView(mini);
-mini.setOnClickListener(v -> show(playerView));
-nowText.setOnClickListener(v -> show(playerView));
-playBtn.setOnClickListener(v -> toggle());
-nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
-prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
-expand.setOnClickListener(v -> show(playerView));
-list.setOnItemClickListener((p, v, pos, id) -> {
-if (selectMode) {
-String key = uris.get(pos).toString();
-if (selected.contains(key)) selected.remove(key);
-else selected.add(key);
-adapter.notifyDataSetChanged();
-if (selected.isEmpty()) selectMode = false;
-return;
-}
-playAt(pos);
-});
-list.setOnItemLongClickListener((p, v, pos, id) -> {
-selectMode = true;
-selected.add(uris.get(pos).toString());
-adapter.notifyDataSetChanged();
-new AlertDialog.Builder(this)
-.setItems(new String[]{t(45), t(46)}, (d, w) -> {
-if (w == 0) addSelectedToList();
-else { selectMode = false; selected.clear();
-adapter.notifyDataSetChanged(); }
-}).show();
-return true;
-});
-search.addTextChangedListener(new TextWatcher() {
-public void afterTextChanged(Editable s) { filter(s.toString()); }
-public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
-public void onTextChanged(CharSequence s, int a, int c, int d) {}
-});
-return root;
-}
-LinearLayout buildLibrary() {
-LinearLayout root = page();
-LinearLayout row = new LinearLayout(this);
-row.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 110);
-backBtn.setOnClickListener(v -> show(mainView));
-row.addView(backBtn);
-EditText query = new EditText(this);
-query.setHint(t(35));
-query.setTextColor(fg());
-query.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
-query.setSingleLine(true);
-query.setBackground(rounded(card(), 40));
-query.setPadding(36, 28, 36, 28);
-query.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-row.addView(query);
-IconView go = icon("book", 130);
-go.filled = true;
-LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(130, 130);
-glp.setMargins(16, 0, 0, 0);
-go.setLayoutParams(glp);
-row.addView(go);
-root.addView(row);
-libStatus = label(t(40), 13);
-libStatus.setAlpha(0.7f);
-libStatus.setPadding(10, 16, 10, 10);
-root.addView(libStatus);
-ListView list = new ListView(this);
-list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-list.setBackground(rounded(card(), 40));
-list.setPadding(20, 10, 20, 10);
-list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
-list.setDividerHeight(2);
-libAdapter = new ArrayAdapter<String>(this,
-android.R.layout.simple_list_item_1, libTitles) {
-@Override public View getView(int pos, View convert, ViewGroup parent) {
-LinearLayout r = new LinearLayout(MainActivity.this);
-r.setOrientation(LinearLayout.HORIZONTAL);
-r.setGravity(Gravity.CENTER_VERTICAL);
-r.setPadding(10, 24, 10, 24);
-TextView tv = new TextView(MainActivity.this);
-tv.setText(libTitles.get(pos));
-tv.setTextColor(fg());
-tv.setTextSize(textSize(16));
-tv.setMaxLines(2);
-tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-r.addView(tv);
-IconView play = icon("play", 115);
-play.filled = true;
-play.setOnClickListener(v -> openLibraryItem(pos, false));
-r.addView(play);
-IconView dl = icon("download", 115);
-dl.setOnClickListener(v -> openLibraryItem(pos, true));
-r.addView(dl);
-return r;
-}
-};
-list.setAdapter(libAdapter);
-root.addView(list);
-go.setOnClickListener(v -> searchLibrary(query.getText().toString().trim()));
-query.setOnEditorActionListener((v, action, event) -> {
-searchLibrary(query.getText().toString().trim());
-return true;
-});
-return root;
-}
-void searchLibrary(String q) {
-if (q.isEmpty()) return;
-libStatus.setText(t(36));
-new Thread(() -> {
-java.util.List<Sources.Item> items = Sources.freeLibrary(q);
-runOnUiThread(() -> {
-libTitles.clear(); libIds.clear(); libUrls.clear();
-for (Sources.Item it : items) {
-String line = it.title;
-if (!it.sub.isEmpty()) line += "\n" + it.sub;
-line += "  •  " + it.source;
-libTitles.add(line);
-libIds.add(it.title);
-libUrls.add(it.url);
-}
-libAdapter.notifyDataSetChanged();
-libStatus.setText(items.isEmpty() ? t(37) : t(40));
-});
-}).start();
-}
-void openLibraryItem(int pos, boolean download) {
-String fileUrl = libUrls.get(pos);
-String title = libIds.get(pos);
-if (download) {
-String name = Uri.parse(fileUrl).getLastPathSegment();
-if (name == null || !name.contains(".")) name = title + ".mp3";
-DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-DownloadManager.Request req = new DownloadManager.Request(Uri.parse(fileUrl));
-req.setTitle(title);
-req.setNotificationVisibility(
-DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
-dm.enqueue(req);
-Toast.makeText(this, t(39), Toast.LENGTH_SHORT).show();
-} else {
-radioMode=false; playerFrom = libraryView;
-PlaybackService.uris = new ArrayList<>(
-Collections.singletonList(Uri.parse(fileUrl)));
-PlaybackService.names = new ArrayList<>(
-Collections.singletonList(title));
-PlaybackService.logos = new ArrayList<>(Collections.singletonList(""));
-PlaybackService.play(this, 0, 0);
-show(playerView);
-handler.postDelayed(() -> { initEq(); syncFromService(); }, 1500);
-}
-}
-LinearLayout buildYoutube() {
-LinearLayout root = page();
-LinearLayout row = new LinearLayout(this);
-row.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 110);
-backBtn.setOnClickListener(v -> show(mainView));
-row.addView(backBtn);
-EditText query = new EditText(this);
-query.setHint(t(50));
-query.setTextColor(fg());
-query.setHintTextColor((fg() & 0x00FFFFFF) | 0x99000000);
-query.setSingleLine(true);
-query.setBackground(rounded(card(), 40));
-query.setPadding(36, 28, 36, 28);
-query.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-row.addView(query);
-countryBtn = new Button(this);
-countryBtn.setText(countryNames[prefs.getInt("radioCountry", 1)]);
-countryBtn.setAllCaps(false);
-countryBtn.setTextColor(Color.WHITE);
-countryBtn.setBackground(rounded(accent(), 40));
-LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, 130);
-clp.setMargins(14, 0, 0, 0);
-countryBtn.setLayoutParams(clp);
-countryBtn.setOnClickListener(v ->
-new AlertDialog.Builder(this)
-.setItems(countryNames, (d, w) -> {
-prefs.edit().putInt("radioCountry", w).apply();
-countryBtn.setText(countryNames[w]);
-loadRadio();
-}).show());
-row.addView(countryBtn);
-Button fmBtn = new Button(this);
-fmBtn.setText("FM");
-fmBtn.setAllCaps(false);
-fmBtn.setTextColor(fg());
-fmBtn.setBackground(rounded(card(), 40));
-LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(-2, 130);
-flp.setMargins(14, 0, 0, 0);
-fmBtn.setLayoutParams(flp);
-fmBtn.setOnClickListener(v -> checkFm());
-row.addView(fmBtn);
-root.addView(row);
-radioStatus = label("...", 13);
-radioStatus.setAlpha(0.7f);
-root.addView(radioStatus);
-ListView list = new ListView(this);
-list.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-list.setBackground(rounded(card(), 40));
-list.setPadding(20, 10, 20, 10);
-list.setDivider(new ColorDrawable(Color.parseColor("#22888888")));
-list.setDividerHeight(2);
-radioAdapter = new ArrayAdapter<String>(this,
-android.R.layout.simple_list_item_1, radioNames) {
-@Override public View getView(int pos, View convert, ViewGroup parent) {
-LinearLayout r = new LinearLayout(MainActivity.this);
-r.setOrientation(LinearLayout.HORIZONTAL);
-r.setGravity(Gravity.CENTER_VERTICAL);
-r.setPadding(10, 24, 10, 24);
-ImageView logo=new ImageView(MainActivity.this);
-logo.setLayoutParams(new LinearLayout.LayoutParams(120,120));
-logo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-logo.setBackground(rounded(card(),24));
-String lg=pos<radioLogos.size()?radioLogos.get(pos):"";
-if(lg!=null&&logoCache.containsKey(lg))logo.setImageBitmap(logoCache.get(lg));
-else if(lg!=null&&lg.startsWith("http"))new Thread(()->{try{
-Bitmap b=BitmapFactory.decodeStream(new URL(lg).openStream());
-if(b!=null){logoCache.put(lg,b);runOnUiThread(()->logo.setImageBitmap(b));}
-}catch(Exception ignored){}}).start();
-r.addView(logo);
-TextView tv = new TextView(MainActivity.this);
-tv.setText(radioNames.get(pos));
-tv.setTextColor(fg());
-tv.setTextSize(textSize(16));
-tv.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-marquee(tv);
-r.addView(tv);
-IconView play = icon("play", 115);
-play.filled = true;
-play.setOnClickListener(v -> playRadio(pos));
-r.addView(play);
-return r;
-}
-};
-list.setAdapter(radioAdapter);
-list.setOnItemClickListener((p, v, pos, id) -> playRadio(pos));
-root.addView(list);
-query.addTextChangedListener(new TextWatcher() {
-public void afterTextChanged(Editable s) {
-String q = s.toString().toLowerCase();
-for (int i = 0; i < radioNames.size(); i++) {
-View child = list.getChildAt(i - list.getFirstVisiblePosition());
-if (child != null) child.setVisibility(
-radioNames.get(i).toLowerCase().contains(q)
-? View.VISIBLE : View.GONE);
-}
-}
-public void beforeTextChanged(CharSequence s, int a, int c, int d) {}
-public void onTextChanged(CharSequence s, int a, int c, int d) {}
-});
-return root;
-}
-void loadRadio() {
-int ci = prefs.getInt("radioCountry", 1);
-String cc = countryCodes[ci];
-radioStatus.setText(t(36));
-new Thread(() -> {
-java.util.List<Sources.Item> items = Sources.radio(cc);
-runOnUiThread(() -> {
-radioNames.clear(); radioUrls.clear(); radioLogos.clear();
-for (Sources.Item it : items) {
-if(it.url==null||it.url.trim().isEmpty()
-||it.title==null||it.title.trim().isEmpty())continue;
-radioNames.add(it.title);
-radioUrls.add(it.url);
-radioLogos.add(it.logo);
-}
-radioAdapter.notifyDataSetChanged();
-radioStatus.setText(items.isEmpty() ? t(37)
-: countryNames[ci] + "  •  " + radioNames.size() + "  •  " + t(52));
-});
-}).start();
-}
-void playRadio(int pos) {
-radioMode=true; playerFrom = youtubeView;
-PlaybackService.uris = new ArrayList<>();
-PlaybackService.names = new ArrayList<>();
-PlaybackService.logos = new ArrayList<>(radioLogos);
-for (int i = 0; i < radioUrls.size(); i++) {
-PlaybackService.uris.add(Uri.parse(radioUrls.get(i)));
-PlaybackService.names.add(radioNames.get(i));
-}
-PlaybackService.fails=0;
-PlaybackService.play(this, pos, 0);
-show(playerView);
-updatePlayerTools();
-handler.postDelayed(() -> { initEq(); syncFromService(); }, 1500);
-}
-void checkFm() {
-PackageManager pm = getPackageManager();
-String found = null;
-for (android.content.pm.PackageInfo pi : pm.getInstalledPackages(0)) {
-String p = pi.packageName.toLowerCase();
-if (p.contains("fmradio") || p.endsWith(".fm")
-|| p.contains("radio.fm")) {
-found = pi.packageName;
+applyFilter("");
+if(!allNames.isEmpty())folderText.setText(allNames.size()+" "+t(25));
+String lastUri=prefs.getString("lastUri","");
+if(prefs.getBoolean("resume",true)&&!lastUri.isEmpty()){
+for(int i=0;i<allUris.size();i++){
+if(allUris.get(i).toString().equals(lastUri)){
+nowText.setText(allNames.get(i));
+nowText2.setText(allNames.get(i));
 break;
 }
 }
-if (found != null) {
-Intent launch = pm.getLaunchIntentForPackage(found);
-if (launch != null) startActivity(launch);
-} else {
-Toast.makeText(this, "FM: " + t(51),
-Toast.LENGTH_LONG).show();
 }
 }
-LinearLayout buildPlayer() {
-LinearLayout root = page();
-root.setGravity(Gravity.CENTER_HORIZONTAL);
-LinearLayout top = new LinearLayout(this);
-top.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 120);
-backBtn.setOnClickListener(v -> show(playerFrom != null ? playerFrom : mainView));
-top.addView(backBtn);
-TextView title = label(t(0), 20);
-title.setTypeface(Typeface.DEFAULT_BOLD);
-title.setGravity(Gravity.CENTER);
-title.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-top.addView(title);
-IconView listBtn = icon("list", 120);
-listBtn.setOnClickListener(v -> show(mainView));
-top.addView(listBtn);
-root.addView(top);
-root.addView(spacer());
-disc = new DiscView();
-int discSize = (int) (getResources().getDisplayMetrics().widthPixels * 0.72);
-LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(discSize, discSize);
-dlp.gravity = Gravity.CENTER_HORIZONTAL;
-disc.setLayoutParams(dlp);
-root.addView(disc);
-nowText2 = label(t(7), 20);
-nowText2.setTypeface(Typeface.DEFAULT_BOLD);
-nowText2.setGravity(Gravity.CENTER);
-marquee(nowText2);
-LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-1, -2);
-nlp.setMargins(0, 50, 0, 10);
-nowText2.setLayoutParams(nlp);
-root.addView(nowText2);
-seekBar2 = new SeekBar(this);
-seekBar2.setOnSeekBarChangeListener(seekListener());
-root.addView(seekBar2);
-timeText2 = label("0:00 / 0:00", 14);
-timeText2.setAlpha(0.7f);
-timeText2.setGravity(Gravity.CENTER);
-root.addView(timeText2);
-root.addView(spacer());
-LinearLayout row = new LinearLayout(this);
-row.setGravity(Gravity.CENTER);
-IconView prevBtn = icon("prev", 150);
-IconView backSkip = icon("rew", 150);
-playBtn2 = icon("play", 230);
-playBtn2.filled = true;
-IconView fwdSkip = icon("ff", 150);
-IconView nextBtn = icon("next", 150);
-row.addView(prevBtn); row.addView(backSkip); row.addView(playBtn2);
-row.addView(fwdSkip); row.addView(nextBtn);
+void scanFolder(Uri tree){
+String docId=DocumentsContract.getTreeDocumentId(tree);
+Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(tree,docId);
+Cursor c=getContentResolver().query(children,
+new String[]{DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+DocumentsContract.Document.COLUMN_MIME_TYPE},null,null,null);
+if(c==null)return;
+while(c.moveToNext()){
+String id=c.getString(0),name=c.getString(1),mime=c.getString(2);
+Uri doc=DocumentsContract.buildDocumentUriUsingTree(tree,id);
+if(DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)){
+scanFolder(doc);
+}else if(mime!=null&&mime.startsWith("audio/")){
+if(!allUris.contains(doc)){allUris.add(doc);allNames.add(cleanName(name));}
+}
+}
+c.close();
+}
+String cleanName(String n){
+if(n==null)return"";
+int d=n.lastIndexOf('.');
+return d>0?n.substring(0,d):n;
+}
+void applyFilter(String q){
+uris.clear();names.clear();
+ArrayList<Integer> idx=new ArrayList<>();
+for(int i=0;i<allNames.size();i++){
+String n=allNames.get(i);
+if(!q.isEmpty()&&!n.toLowerCase().contains(q.toLowerCase()))continue;
+if(favOnly&&!isFav(allUris.get(i).toString()))continue;
+if(curList!=null&&!inList(curList,allUris.get(i).toString()))continue;
+idx.add(i);
+}
+Collections.sort(idx,(a,b)->prefs.getBoolean("sortAsc",true)
+?allNames.get(a).compareToIgnoreCase(allNames.get(b))
+:allNames.get(b).compareToIgnoreCase(allNames.get(a)));
+for(int i:idx){uris.add(allUris.get(i));names.add(allNames.get(i));}
+if(adapter!=null)adapter.notifyDataSetChanged();
+}
+boolean isFav(String uri){
+return prefs.getStringSet("favs",new HashSet<>()).contains(uri);
+}
+void toggleFav(String uri){
+HashSet<String>s=new HashSet<>(prefs.getStringSet("favs",new HashSet<>()));
+if(s.contains(uri))s.remove(uri);else s.add(uri);
+prefs.edit().putStringSet("favs",s).apply();
+}
+boolean inList(String list,String uri){
+return prefs.getStringSet("list_"+list,new HashSet<>()).contains(uri);
+}
+LinearLayout buildMain(){
+LinearLayout root=page();
+TextView title=label(t(0),28);
+title.setTypeface(null,Typeface.BOLD);
+root.addView(title);
+folderText=label(t(7),15);
+root.addView(folderText);
+LinearLayout row=new LinearLayout(this);
+row.setOrientation(LinearLayout.HORIZONTAL);
+String[][] tools={{"folder",t(1)},{"book",t(34)},{"radio",t(48)},
+{"sliders",t(3)},{"palette",t(4)},{"gear",t(5)},{"globe",t(6)}};
+for(String[] tool:tools){
+LinearLayout box=new LinearLayout(this);
+box.setOrientation(LinearLayout.VERTICAL);
+box.setGravity(Gravity.CENTER);
+box.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+box.addView(icon(tool[0],86));
+TextView tv=label(tool[1],12);
+tv.setGravity(Gravity.CENTER);
+box.addView(tv);
+box.setOnClickListener(v->{
+switch(tool[0]){
+case"folder":pickFolder();break;
+case"book":show(libraryView);break;
+case"radio":show(youtubeView);loadRadio();break;
+case"sliders":show(eqView);initEq();break;
+case"palette":show(themeView);break;
+case"gear":show(settingsView);refreshSettings();break;
+case"globe":show(langView);break;
+}
+});
+row.addView(box);
+}
 root.addView(row);
-root.addView(spacer());
-toolsRow = new LinearLayout(this);
-LinearLayout row2 = toolsRow;
-row2.setGravity(Gravity.CENTER);
-row2.addView(toolItem("sliders", t(3), v -> { initEq(); refreshEq(); show(eqView); }));
-speedBox = toolItem("gauge", t(9), v -> cycleSpeed());
-row2.addView(speedBox);
-repeatBox = toolItem("repeat", t(10), v -> cycleRepeat());
-row2.addView(repeatBox);
-sleepBox = toolItem("moon", t(19).split(" ")[0], v -> cycleSleep());
-row2.addView(sleepBox);
-root.addView(row2);
-updatePlayerTools();
-playBtn2.setOnClickListener(v -> toggle());
-nextBtn.setOnClickListener(v -> { PlaybackService.next(this); afterTrackChange(); });
-prevBtn.setOnClickListener(v -> { PlaybackService.prev(this); afterTrackChange(); });
-backSkip.setOnClickListener(v -> skip(-1));
-fwdSkip.setOnClickListener(v -> skip(1));
+EditText search=new EditText(this);
+search.setHint(t(2));
+search.setTextColor(fg());
+search.setHintTextColor(fg());
+search.setBackground(rounded(card(),40));
+search.setPadding(36,26,36,26);
+search.addTextChangedListener(new TextWatcher(){
+public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+public void onTextChanged(CharSequence s,int a,int b,int c){
+applyFilter(s.toString().trim());
+}
+public void afterTextChanged(Editable s){}
+});
+root.addView(search);
+LinearLayout chips=new LinearLayout(this);
+chips.setOrientation(LinearLayout.HORIZONTAL);
+String[] chipNames={t(47),t(42),t(43)};
+for(int i=0;i<chipNames.length;i++){
+Button chip=new Button(this);
+chip.setText(chipNames[i]);
+chip.setAllCaps(false);
+chip.setTextColor(fg());
+chip.setBackground(rounded(card(),50));
+chip.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+final int ci=i;
+chip.setOnClickListener(v->{
+if(ci==0){favOnly=false;curList=null;applyFilter("");}
+else if(ci==1){favOnly=true;curList=null;applyFilter("");}
+else showPlaylists();
+});
+chips.addView(chip);
+}
+root.addView(chips);
+adapter=new ArrayAdapter<String>(this,android.R.layout.simple_list_item_1,names){
+@Override public View getView(int pos,View cv,ViewGroup parent){
+TextView tv=(TextView)super.getView(pos,cv,parent);
+tv.setTextColor(fg());
+tv.setTextSize(textSize(17));
+tv.setPadding(30,34,30,34);
+tv.setSingleLine(true);
+tv.setEllipsize(TextUtils.TruncateAt.END);
+if(selected.contains(uris.get(pos).toString()))
+tv.setBackgroundColor(Color.parseColor("#334D7C82"));
+else tv.setBackgroundColor(Color.TRANSPARENT);
+return tv;
+}
+};
+ListView list=new ListView(this);
+list.setAdapter(adapter);
+list.setDividerHeight(1);
+list.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+list.setOnItemClickListener((p,v,pos,id)->{
+if(selectMode){
+String u=uris.get(pos).toString();
+if(selected.contains(u))selected.remove(u);else selected.add(u);
+adapter.notifyDataSetChanged();
+}else playAt(pos);
+});
+list.setOnItemLongClickListener((p,v,pos,id)->{
+showItemMenu(pos);
+return true;
+});
+root.addView(list);
+root.addView(buildMiniPlayer());
 return root;
 }
-LinearLayout buildLanguages() {
-LinearLayout root = page();
-TextView t = label(t(6), 24);
-t.setTypeface(Typeface.DEFAULT_BOLD);
-root.addView(t);
-for (int i = 0; i < langNames.length; i++) {
-final int l = i;
-Button b = pillBtn(langNames[i] + (lang() == i ? "   •" : ""));
-b.setTextSize(19);
-b.setOnClickListener(v -> {
-prefs.edit().putInt("lang", l).apply();
-PlaybackService.refreshNotification();
+LinearLayout buildMiniPlayer(){
+LinearLayout mini=new LinearLayout(this);
+mini.setOrientation(LinearLayout.VERTICAL);
+mini.setBackground(rounded(card(),44));
+mini.setPadding(34,26,34,26);
+nowText=label(t(7),17);
+marquee(nowText);
+mini.addView(nowText);
+seekBar=new SeekBar(this);
+seekBar.setOnSeekBarChangeListener(seekListener());
+mini.addView(seekBar);
+LinearLayout row=new LinearLayout(this);
+row.setGravity(Gravity.CENTER);
+timeText=label("0:00 / 0:00",14);
+row.addView(timeText);
+IconView prev=icon("prev",92);
+prev.setOnClickListener(v->step(-1));
+row.addView(prev);
+playBtn=icon("play",118);
+playBtn.filled=true;
+playBtn.setOnClickListener(v->togglePlay());
+row.addView(playBtn);
+IconView next=icon("next",92);
+next.setOnClickListener(v->step(1));
+row.addView(next);
+mini.addView(row);
+mini.setOnClickListener(v->{playerFrom=mainView;show(playerView);});
+return mini;
+}
+SeekBar.OnSeekBarChangeListener seekListener(){
+return new SeekBar.OnSeekBarChangeListener(){
+public void onProgressChanged(SeekBar sb,int progress,boolean user){
+if(user&&player()!=null){
+try{player().seekTo(progress);}catch(Exception ignored){}
+}
+}
+public void onStartTrackingTouch(SeekBar sb){seeking=true;}
+public void onStopTrackingTouch(SeekBar sb){seeking=false;}
+};
+}
+void playAt(int pos){
+radioMode=false;playerFrom=mainView;
+if(pos<0||pos>=uris.size())return;
+PlaybackService.uris=new ArrayList<>(uris);
+PlaybackService.names=new ArrayList<>(names);
+PlaybackService.logos=new ArrayList<>();
+int seek=0;
+String uri=uris.get(pos).toString();
+if(prefs.getBoolean("resume",true)
+&&uri.equals(prefs.getString("lastUri","")))
+seek=prefs.getInt("lastPos",0);
+nowText.setText(names.get(pos));
+nowText2.setText(names.get(pos));
+updatePlayerTools();
+PlaybackService.play(this,pos,seek);
+show(playerView);
+handler.postDelayed(this::initEq,1200);
+}
+void step(int dir){
+if(PlaybackService.uris.isEmpty())return;
+if(dir>0)PlaybackService.next(this);
+else PlaybackService.prev(this);
+handler.postDelayed(this::afterTrackChange,700);
+}
+void afterTrackChange(){
+if(current()>=0&&current()<PlaybackService.names.size()){
+nowText.setText(PlaybackService.names.get(current()));
+nowText2.setText(PlaybackService.names.get(current()));
+updatePlayerTools();
+}
+handler.postDelayed(this::initEq,800);
+}
+void togglePlay(){
+if(player()==null){
+if(!uris.isEmpty())playAt(0);
+return;
+}
+if(PlaybackService.instance!=null)PlaybackService.instance.toggle();
+handler.postDelayed(()->setPlaying(PlaybackService.playing),150);
+}
+void setPlaying(boolean playing){
+if(playBtn!=null){playBtn.playing=playing;playBtn.invalidate();}
+if(playBtn2!=null){playBtn2.playing=playing;playBtn2.invalidate();}
+}
+void tick(){
+handler.postDelayed(()->{
+try{
+if(player()!=null&&!seeking){
+int dur=player().getDuration();
+int pos=player().getCurrentPosition();
+if(dur>0){
+seekBar.setMax(dur);seekBar2.setMax(dur);
+seekBar.setProgress(pos);seekBar2.setProgress(pos);
+String s=fmt(pos)+" / "+fmt(dur);
+timeText.setText(s);timeText2.setText(s);
+if(!radioMode&&current()>=0&&current()<PlaybackService.uris.size()){
+prefs.edit()
+.putString("lastUri",PlaybackService.uris.get(current()).toString())
+.putInt("lastPos",pos).apply();
+}
+}
+setPlaying(player().isPlaying());
+if(PlaybackService.currentTitle!=null
+&&!PlaybackService.currentTitle.isEmpty()
+&&!PlaybackService.currentTitle.equals(nowText.getText().toString())){
+nowText.setText(PlaybackService.currentTitle);
+nowText2.setText(PlaybackService.currentTitle);
+updatePlayerTools();
+}
+}
+}catch(Exception ignored){}
+tick();
+},500);
+}
+String fmt(int ms){
+int s=ms/1000;
+return String.format(Locale.US,"%d:%02d",s/60,s%60);
+}
+void showTimeInput(){
+if(player()==null)return;
+EditText input=new EditText(this);
+input.setHint("1:30");
+new AlertDialog.Builder(this)
+.setTitle(t(17))
+.setView(input)
+.setPositiveButton("OK",(d,w)->{
+try{
+String[] p=input.getText().toString().trim().split(":");
+int sec=p.length==2
+?Integer.parseInt(p[0])*60+Integer.parseInt(p[1])
+:Integer.parseInt(p[0]);
+player().seekTo(sec*1000);
+}catch(Exception ignored){}
+})
+.setNegativeButton(t(8),null)
+.show();
+}
+void pickFolder(){
+Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+startActivityForResult(i,1);
+}
+@Override protected void onActivityResult(int req,int res,Intent data){
+super.onActivityResult(req,res,data);
+if(req==1&&res==RESULT_OK&&data!=null&&data.getData()!=null){
+Uri tree=data.getData();
+try{
+getContentResolver().takePersistableUriPermission(tree,
+Intent.FLAG_GRANT_READ_URI_PERMISSION);
+}catch(Exception ignored){}
+String saved=prefs.getString("folders","");
+if(!saved.contains(tree.toString()))
+prefs.edit().putString("folders",saved+"\n"+tree).apply();
+scanFolder(tree);
+applyFilter("");
+folderText.setText(allNames.size()+" "+t(25));
+}
+}
+void showItemMenu(int pos){
+String uri=uris.get(pos).toString();
+String[] items={isFav(uri)?t(42)+" ✓":t(42),t(44),t(45)};
+new AlertDialog.Builder(this)
+.setTitle(names.get(pos))
+.setItems(items,(d,w)->{
+if(w==0){toggleFav(uri);applyFilter("");}
+else if(w==1)addToPlaylist(uri);
+else{selectMode=true;selected.add(uri);adapter.notifyDataSetChanged();}
+})
+.show();
+}
+void showPlaylists(){
+String saved=prefs.getString("playlists","");
+ArrayList<String> lists=new ArrayList<>();
+for(String s:saved.split("\n"))if(!s.isEmpty())lists.add(s);
+lists.add(t(45));
+new AlertDialog.Builder(this)
+.setTitle(t(43))
+.setItems(lists.toArray(new String[0]),(d,w)->{
+if(w==lists.size()-1)createPlaylist(null);
+else{favOnly=false;curList=lists.get(w);applyFilter("");}
+})
+.show();
+}
+void createPlaylist(String uriToAdd){
+EditText input=new EditText(this);
+input.setHint(t(46));
+new AlertDialog.Builder(this)
+.setTitle(t(45))
+.setView(input)
+.setPositiveButton("OK",(d,w)->{
+String name=input.getText().toString().trim();
+if(name.isEmpty())return;
+String saved=prefs.getString("playlists","");
+if(!saved.contains(name))
+prefs.edit().putString("playlists",saved+"\n"+name).apply();
+if(uriToAdd!=null)addUriToList(name,uriToAdd);
+})
+.setNegativeButton(t(8),null)
+.show();
+}
+void addToPlaylist(String uri){
+String saved=prefs.getString("playlists","");
+ArrayList<String> lists=new ArrayList<>();
+for(String s:saved.split("\n"))if(!s.isEmpty())lists.add(s);
+lists.add(t(45));
+new AlertDialog.Builder(this)
+.setTitle(t(44))
+.setItems(lists.toArray(new String[0]),(d,w)->{
+if(w==lists.size()-1)createPlaylist(uri);
+else addUriToList(lists.get(w),uri);
+})
+.show();
+}
+void addUriToList(String list,String uri){
+HashSet<String>s=new HashSet<>(
+prefs.getStringSet("list_"+list,new HashSet<>()));
+s.add(uri);
+prefs.edit().putStringSet("list_"+list,s).apply();
+Toast.makeText(this,list+" ✓",Toast.LENGTH_SHORT).show();
+}
+  LinearLayout buildPlayer(){
+LinearLayout root=page();
+LinearLayout top=new LinearLayout(this);
+IconView back=icon("back",92);
+back.setOnClickListener(v->show(playerFrom==null?mainView:playerFrom));
+top.addView(back);
+root.addView(top);
+disc=new DiscView();
+LinearLayout.LayoutParams dlp=new LinearLayout.LayoutParams(620,620);
+dlp.gravity=Gravity.CENTER;
+disc.setLayoutParams(dlp);
+root.addView(disc);
+nowText2=label(t(7),21);
+nowText2.setGravity(Gravity.CENTER);
+marquee(nowText2);
+root.addView(nowText2);
+seekBar2=new SeekBar(this);
+seekBar2.setOnSeekBarChangeListener(seekListener());
+root.addView(seekBar2);
+timeText2=label("0:00 / 0:00",15);
+timeText2.setGravity(Gravity.CENTER);
+root.addView(timeText2);
+LinearLayout row=new LinearLayout(this);
+row.setGravity(Gravity.CENTER);
+IconView rew=icon("rew",92);
+rew.setOnClickListener(v->skipBy(-1));
+row.addView(rew);
+IconView prev=icon("prev",96);
+prev.setOnClickListener(v->step(-1));
+row.addView(prev);
+playBtn2=icon("play",140);
+playBtn2.filled=true;
+playBtn2.setOnClickListener(v->togglePlay());
+row.addView(playBtn2);
+IconView next=icon("next",96);
+next.setOnClickListener(v->step(1));
+row.addView(next);
+IconView ff=icon("ff",92);
+ff.setOnClickListener(v->skipBy(1));
+row.addView(ff);
+root.addView(row);
+toolsRow=new LinearLayout(this);
+toolsRow.setGravity(Gravity.CENTER);
+root.addView(toolsRow);
+updatePlayerTools();
+return root;
+}
+void skipBy(int dir){
+if(player()==null)return;
+try{
+int pos=player().getCurrentPosition()
++dir*prefs.getInt("skip",10)*1000;
+player().seekTo(Math.max(0,pos));
+}catch(Exception ignored){}
+}
+LinearLayout toolBox(String iconType,String text,Runnable action){
+LinearLayout box=new LinearLayout(this);
+box.setOrientation(LinearLayout.VERTICAL);
+box.setGravity(Gravity.CENTER);
+box.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+box.addView(icon(iconType,82));
+TextView tv=label(text,13);
+tv.setGravity(Gravity.CENTER);
+box.addView(tv);
+box.setOnClickListener(v->action.run());
+return box;
+}
+void updatePlayerTools(){
+if(toolsRow==null)return;
+toolsRow.removeAllViews();
+toolsRow.addView(toolBox("gauge",
+prefs.getFloat("speed",1f)+"x",this::cycleSpeed));
+toolsRow.addView(toolBox("repeat",
+new String[]{t(11),t(12),t(13)}[prefs.getInt("repeat",1)],
+this::cycleRepeat));
+toolsRow.addView(toolBox("moon",
+prefs.getInt("sleep",0)==0?t(11)
+:prefs.getInt("sleep",0)+" "+t(20),this::cycleSleep));
+String uri=current()>=0&&current()<PlaybackService.uris.size()
+?PlaybackService.uris.get(current()).toString():"";
+IconView heart=icon("heart",82);
+heart.filled=isFav(uri);
+LinearLayout favBox=new LinearLayout(this);
+favBox.setOrientation(LinearLayout.VERTICAL);
+favBox.setGravity(Gravity.CENTER);
+favBox.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+favBox.addView(heart);
+TextView ft=label(t(42),13);
+ft.setGravity(Gravity.CENTER);
+favBox.addView(ft);
+favBox.setOnClickListener(v->{
+if(!uri.isEmpty()){toggleFav(uri);updatePlayerTools();}
+});
+toolsRow.addView(favBox);
+}
+void cycleSpeed(){
+float[] speeds={0.75f,1f,1.25f,1.5f,1.75f,2f};
+float cur=prefs.getFloat("speed",1f);
+float next=speeds[0];
+for(int i=0;i<speeds.length;i++)
+if(speeds[i]==cur)next=speeds[(i+1)%speeds.length];
+prefs.edit().putFloat("speed",next).apply();
+try{
+if(player()!=null&&Build.VERSION.SDK_INT>=23)
+player().setPlaybackParams(
+player().getPlaybackParams().setSpeed(next));
+}catch(Exception ignored){}
+updatePlayerTools();
+refreshSettings();
+}
+void cycleRepeat(){
+prefs.edit().putInt("repeat",
+(prefs.getInt("repeat",1)+1)%3).apply();
+updatePlayerTools();
+refreshSettings();
+}
+void cycleSkip(){
+int[] vals={5,10,15,30,60};
+int cur=prefs.getInt("skip",10),next=vals[0];
+for(int i=0;i<vals.length;i++)
+if(vals[i]==cur)next=vals[(i+1)%vals.length];
+prefs.edit().putInt("skip",next).apply();
+refreshSettings();
+}
+void cycleSleep(){
+int[] vals={0,5,10,15,30,45,60};
+int cur=prefs.getInt("sleep",0),next=vals[0];
+for(int i=0;i<vals.length;i++)
+if(vals[i]==cur)next=vals[(i+1)%vals.length];
+prefs.edit().putInt("sleep",next).apply();
+if(sleepRunnable!=null)handler.removeCallbacks(sleepRunnable);
+if(next>0){
+sleepRunnable=()->{
+if(PlaybackService.playing&&PlaybackService.instance!=null)
+PlaybackService.instance.toggle();
+prefs.edit().putInt("sleep",0).apply();
+updatePlayerTools();
+refreshSettings();
+};
+handler.postDelayed(sleepRunnable,next*60*1000L);
+}
+updatePlayerTools();
+refreshSettings();
+}
+LinearLayout settingRow(String name,String value,Runnable action){
+LinearLayout row=new LinearLayout(this);
+row.setOrientation(LinearLayout.HORIZONTAL);
+row.setGravity(Gravity.CENTER_VERTICAL);
+row.setBackground(rounded(card(),40));
+row.setPadding(36,32,36,32);
+LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+lp.setMargins(0,8,0,8);
+row.setLayoutParams(lp);
+TextView nameTv=label(name,17);
+nameTv.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+row.addView(nameTv);
+TextView val=label(value,15);
+val.setTag(name);
+row.addView(val);
+row.setOnClickListener(v->action.run());
+return row;
+}
+void setSettingValue(View root,String name,String value){
+if(root instanceof TextView&&name.equals(root.getTag()))
+((TextView)root).setText(value);
+if(root instanceof ViewGroup){
+ViewGroup g=(ViewGroup)root;
+for(int i=0;i<g.getChildCount();i++)
+setSettingValue(g.getChildAt(i),name,value);
+}
+}
+void refreshSettings(){
+if(settingsView==null)return;
+setSettingValue(settingsView,t(9),prefs.getFloat("speed",1f)+"x");
+setSettingValue(settingsView,t(10),
+new String[]{t(11),t(12),t(13)}[prefs.getInt("repeat",1)]);
+setSettingValue(settingsView,t(17),
+prefs.getInt("skip",10)+" "+t(18));
+setSettingValue(settingsView,t(19),
+prefs.getInt("sleep",0)==0?t(11)
+:prefs.getInt("sleep",0)+" "+t(20));
+setSettingValue(settingsView,t(14),
+prefs.getBoolean("autoplay",true)?t(15):t(16));
+setSettingValue(settingsView,t(21),
+prefs.getBoolean("sortAsc",true)?t(22):t(23));
+setSettingValue(settingsView,t(24),
+prefs.getBoolean("resume",true)?t(15):t(16));
+}
+LinearLayout header(String title,LinearLayout backTo){
+LinearLayout row=new LinearLayout(this);
+row.setGravity(Gravity.CENTER_VERTICAL);
+IconView back=icon("back",92);
+back.setOnClickListener(v->show(backTo));
+row.addView(back);
+TextView tv=label(title,24);
+tv.setTypeface(null,Typeface.BOLD);
+row.addView(tv);
+return row;
+}
+LinearLayout buildSettings(){
+LinearLayout root=page();
+root.addView(header(t(5),mainView));
+ScrollView scroll=new ScrollView(this);
+LinearLayout col=new LinearLayout(this);
+col.setOrientation(LinearLayout.VERTICAL);
+col.addView(settingRow(t(9),prefs.getFloat("speed",1f)+"x",
+this::cycleSpeed));
+col.addView(settingRow(t(10),
+new String[]{t(11),t(12),t(13)}[prefs.getInt("repeat",1)],
+this::cycleRepeat));
+col.addView(settingRow(t(17),
+prefs.getInt("skip",10)+" "+t(18),this::cycleSkip));
+col.addView(settingRow(t(19),
+prefs.getInt("sleep",0)==0?t(11)
+:prefs.getInt("sleep",0)+" "+t(20),this::cycleSleep));
+col.addView(settingRow(t(14),
+prefs.getBoolean("autoplay",true)?t(15):t(16),()->{
+prefs.edit().putBoolean("autoplay",
+!prefs.getBoolean("autoplay",true)).apply();
+refreshSettings();
+}));
+col.addView(settingRow(t(21),
+prefs.getBoolean("sortAsc",true)?t(22):t(23),()->{
+prefs.edit().putBoolean("sortAsc",
+!prefs.getBoolean("sortAsc",true)).apply();
+applyFilter("");
+refreshSettings();
+}));
+col.addView(settingRow(t(24),
+prefs.getBoolean("resume",true)?t(15):t(16),()->{
+prefs.edit().putBoolean("resume",
+!prefs.getBoolean("resume",true)).apply();
+refreshSettings();
+}));
+scroll.addView(col);
+root.addView(scroll);
+return root;
+}
+void initEq(){
+try{
+if(player()==null)return;
+int session=player().getAudioSessionId();
+if(eq!=null&&eq.getId()!=session){eq.release();eq=null;}
+if(eq==null){
+eq=new Equalizer(0,session);
+eq.setEnabled(true);
+}
+if(bass!=null)bass.release();
+bass=new BassBoost(0,session);
+bass.setEnabled(true);
+bass.setStrength((short)prefs.getInt("bass",0));
+for(int i=0;i<eq.getNumberOfBands();i++){
+int level=prefs.getInt("band"+i,Integer.MIN_VALUE);
+if(level!=Integer.MIN_VALUE)
+eq.setBandLevel((short)i,(short)level);
+}
+}catch(Exception ignored){}
+}
+LinearLayout buildEq(){
+LinearLayout root=page();
+root.addView(header(t(3),mainView));
+ScrollView scroll=new ScrollView(this);
+LinearLayout col=new LinearLayout(this);
+col.setOrientation(LinearLayout.VERTICAL);
+String[] presets={"Flat","Bass","Treble","Vocal","Rock","Pop"};
+TextView pt=label(t(27),18);
+col.addView(pt);
+LinearLayout prow=new LinearLayout(this);
+prow.setOrientation(LinearLayout.HORIZONTAL);
+for(String preset:presets){
+Button b=new Button(this);
+b.setText(preset);
+b.setAllCaps(false);
+b.setTextColor(fg());
+b.setBackground(rounded(card(),40));
+b.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+b.setOnClickListener(v->applyPreset(preset));
+prow.addView(b);
+}
+col.addView(prow);
+TextView mt=label(t(28),18);
+col.addView(mt);
+for(int i=0;i<5;i++){
+final int band=i;
+SeekBar sb=new SeekBar(this);
+sb.setMax(3000);
+sb.setProgress(prefs.getInt("band"+i,0)+1500);
+sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+public void onProgressChanged(SeekBar s,int p,boolean user){
+if(!user)return;
+int level=p-1500;
+prefs.edit().putInt("band"+band,level).apply();
+try{
+if(eq!=null&&band<eq.getNumberOfBands())
+eq.setBandLevel((short)band,(short)level);
+}catch(Exception ignored){}
+}
+public void onStartTrackingTouch(SeekBar s){}
+public void onStopTrackingTouch(SeekBar s){}
+});
+col.addView(sb);
+}
+TextView bt=label(t(29),18);
+col.addView(bt);
+SeekBar bassBar=new SeekBar(this);
+bassBar.setMax(1000);
+bassBar.setProgress(prefs.getInt("bass",0));
+bassBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+public void onProgressChanged(SeekBar s,int p,boolean user){
+if(!user)return;
+prefs.edit().putInt("bass",p).apply();
+try{if(bass!=null)bass.setStrength((short)p);}
+catch(Exception ignored){}
+}
+public void onStartTrackingTouch(SeekBar s){}
+public void onStopTrackingTouch(SeekBar s){}
+});
+col.addView(bassBar);
+Button reset=pillBtn(t(30));
+reset.setOnClickListener(v->{
+SharedPreferences.Editor e=prefs.edit();
+for(int i=0;i<5;i++)e.remove("band"+i);
+e.putInt("bass",0).apply();
+initEq();
+show(mainView);
+});
+col.addView(reset);
+scroll.addView(col);
+root.addView(scroll);
+return root;
+}
+void applyPreset(String preset){
+initEq();
+if(eq==null){
+Toast.makeText(this,t(31),Toast.LENGTH_SHORT).show();
+return;
+}
+int[][] vals={
+{0,0,0,0,0},{800,500,0,-200,-300},{-300,-100,0,500,800},
+{-200,200,600,400,0},{600,300,-200,300,600},{400,200,0,200,400}};
+String[] names={"Flat","Bass","Treble","Vocal","Rock","Pop"};
+for(int i=0;i<names.length;i++){
+if(names[i].equals(preset)){
+for(int b=0;b<5&&b<eq.getNumberOfBands();b++){
+try{eq.setBandLevel((short)b,(short)vals[i][b]);}
+catch(Exception ignored){}
+prefs.edit().putInt("band"+b,vals[i][b]).apply();
+}
+}
+}
+}
+LinearLayout buildThemes(){
+LinearLayout root=page();
+root.addView(header(t(4),mainView));
+ScrollView scroll=new ScrollView(this);
+LinearLayout col=new LinearLayout(this);
+col.setOrientation(LinearLayout.VERTICAL);
+for(int i=0;i<themeBg.length;i++){
+final int ti=i;
+LinearLayout row=new LinearLayout(this);
+row.setGravity(Gravity.CENTER_VERTICAL);
+row.setBackground(rounded(
+Color.parseColor(themeCard[i]),40));
+row.setPadding(36,32,36,32);
+LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);
+lp.setMargins(0,8,0,8);
+row.setLayoutParams(lp);
+View dot=new View(this);
+dot.setLayoutParams(new LinearLayout.LayoutParams(70,70));
+GradientDrawable gd=new GradientDrawable();
+gd.setShape(GradientDrawable.OVAL);
+gd.setColor(Color.parseColor(themeAccent[i]));
+dot.setBackground(gd);
+row.addView(dot);
+TextView tv=new TextView(this);
+tv.setText(themeName(i)+(theme()==i?" ✓":""));
+tv.setTextColor(Color.parseColor(themeFg[i]));
+tv.setTextSize(textSize(18));
+tv.setPadding(30,0,0,0);
+row.addView(tv);
+row.setOnClickListener(v->{
+prefs.edit().putInt("theme",ti).apply();
+recreate();
+});
+col.addView(row);
+}
+scroll.addView(col);
+root.addView(scroll);
+return root;
+}
+LinearLayout buildLanguages(){
+LinearLayout root=page();
+root.addView(header(t(6),mainView));
+for(int i=0;i<langNames.length;i++){
+final int li=i;
+Button b=pillBtn(langNames[i]+(lang()==i?" ✓":""));
+b.setOnClickListener(v->{
+prefs.edit().putInt("lang",li).apply();
 recreate();
 });
 root.addView(b);
 }
-root.addView(spacer());
-Button back = pillBtn(t(8));
-back.setOnClickListener(v -> show(settingsView));
-root.addView(back);
 return root;
 }
-LinearLayout buildThemes() {
-LinearLayout root = page();
-LinearLayout top = new LinearLayout(this);
-top.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 110);
-backBtn.setOnClickListener(v -> show(mainView));
-top.addView(backBtn);
-TextView title = label(t(4), 24);
-title.setTypeface(Typeface.DEFAULT_BOLD);
-top.addView(title);
-root.addView(top);
-ScrollView scroll = new ScrollView(this);
-scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-LinearLayout col = new LinearLayout(this);
-col.setOrientation(LinearLayout.VERTICAL);
-col.setPadding(6, 20, 6, 20);
-for (int i = 0; i < themeBg.length; i++) {
-final int th = i;
-LinearLayout cardRow = new LinearLayout(this);
-cardRow.setOrientation(LinearLayout.HORIZONTAL);
-cardRow.setGravity(Gravity.CENTER_VERTICAL);
-cardRow.setPadding(24, 18, 24, 18);
-int tex = themeTexture[i];
-Drawable d = tex == 0
-? rounded(Color.parseColor(themeBg[i]), 44)
-: new TextureDrawable(tex, Color.parseColor(themeBg[i]));
-if (d instanceof TextureDrawable) {
-GradientDrawable border = new GradientDrawable();
-border.setCornerRadius(44);
-border.setStroke(3, Color.parseColor("#33000000"));
-cardRow.setBackground(new LayerDrawable(new Drawable[]{d, border}));
-} else cardRow.setBackground(d);
-LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
-clp.setMargins(0, 10, 0, 10);
-cardRow.setLayoutParams(clp);
-DiscView miniDisc = new DiscView();
-miniDisc.accentOverride = Color.parseColor(themeAccent[i]);
-miniDisc.setLayoutParams(new LinearLayout.LayoutParams(190, 190));
-cardRow.addView(miniDisc);
-LinearLayout info = new LinearLayout(this);
-info.setOrientation(LinearLayout.VERTICAL);
-LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, -2, 1);
-ilp.setMargins(26, 0, 10, 0);
-info.setLayoutParams(ilp);
-TextView name = new TextView(this);
-name.setText(themeName(i));
-name.setTextColor(Color.parseColor(themeFg[i]));
-name.setTextSize(textSize(19));
-name.setTypeface(Typeface.DEFAULT_BOLD);
-info.addView(name);
-TextView sample = new TextView(this);
-sample.setText(t(0) + "  •  " + t(26));
-sample.setTextColor(Color.parseColor(themeFg[i]));
-sample.setAlpha(0.75f);
-sample.setTextSize(textSize(14));
-info.addView(sample);
-LinearLayout dots = new LinearLayout(this);
-dots.setOrientation(LinearLayout.HORIZONTAL);
-dots.setPadding(0, 12, 0, 0);
-String[] cols = {themeBg[i], themeCard[i], themeAccent[i], themeFg[i]};
-for (String colr : cols) {
-View dot = new View(this);
-GradientDrawable gd = new GradientDrawable();
-gd.setShape(GradientDrawable.OVAL);
-try { gd.setColor(Color.parseColor(colr)); }
-catch (Exception e) { gd.setColor(Color.GRAY); }
-gd.setStroke(2, Color.parseColor("#33000000"));
-dot.setBackground(gd);
-LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(46, 46);
-dlp.setMargins(0, 0, 14, 0);
-dot.setLayoutParams(dlp);
-dots.addView(dot);
-}
-info.addView(dots);
-cardRow.addView(info);
-IconView play = new IconView("play");
-play.filled = true;
-play.accentOverride = Color.parseColor(themeAccent[i]);
-play.setLayoutParams(new LinearLayout.LayoutParams(130, 130));
-cardRow.addView(play);
-if (theme() == i) {
-IconView check = new IconView("check");
-check.colorOverride = Color.parseColor(themeAccent[i]);
-check.setLayoutParams(new LinearLayout.LayoutParams(90, 90));
-cardRow.addView(check);
-}
-cardRow.setOnClickListener(v -> previewTheme(th));
-col.addView(cardRow);
-}
-scroll.addView(col);
-root.addView(scroll);
-Button apply = new Button(this);
-apply.setText(t(32));
-apply.setAllCaps(false);
-apply.setTextColor(Color.WHITE);
-apply.setTextSize(textSize(17));
-apply.setBackground(rounded(accent(), 60));
-apply.setPadding(40, 38, 40, 38);
-apply.setOnClickListener(v -> {
-if (previewTheme >= 0)
-prefs.edit().putInt("theme", previewTheme).apply();
-recreate();
-});
-root.addView(apply);
-return root;
-}
-void previewTheme(int th) {
-previewTheme = th;
-int old = prefs.getInt("theme", 0);
-prefs.edit().putInt("theme", th).apply();
-LinearLayout fresh = buildThemes();
-prefs.edit().putInt("theme", old).apply();
-FrameLayout parent = (FrameLayout) themeView.getParent();
-int index = parent.indexOfChild(themeView);
-parent.removeView(themeView);
-themeView = fresh;
-parent.addView(themeView, index);
-show(themeView);
-}
-LinearLayout buildSettings() {
-LinearLayout root = page();
-LinearLayout top = new LinearLayout(this);
-top.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 110);
-backBtn.setOnClickListener(v -> show(mainView));
-top.addView(backBtn);
-TextView title = label(t(5), 24);
-title.setTypeface(Typeface.DEFAULT_BOLD);
-top.addView(title);
-root.addView(top);
-ScrollView scroll = new ScrollView(this);
-scroll.setLayoutParams(new LinearLayout.LayoutParams(-1, 0, 1));
-LinearLayout col = new LinearLayout(this);
-col.setOrientation(LinearLayout.VERTICAL);
-col.setPadding(6, 20, 6, 20);
-col.addView(settingRow("globe", t(6), langNames[lang()],
-v -> show(langView)));
-col.addView(settingRow("palette", t(4), themeName(theme()),
-v -> show(themeView)));
-col.addView(settingRow("sliders", t(3), "",
-v -> { initEq(); refreshEq(); show(eqView); }));
-col.addView(settingRow("gauge", t(9),
-prefs.getFloat("speed", 1f) + "x", v -> cycleSpeed()));
-col.addView(settingRow("repeat", t(10),
-new String[]{t(11), t(12), t(13)}[prefs.getInt("repeat", 1)],
-v -> cycleRepeat()));
-col.addView(settingRow("ff", t(17),
-prefs.getInt("skip", 10) + " " + t(18), v -> cycleSkip()));
-col.addView(settingRow("moon", t(19),
-prefs.getInt("sleep", 0) == 0 ? t(11)
-: prefs.getInt("sleep", 0) + " " + t(20), v -> cycleSleep()));
-col.addView(settingRow("next", t(14),
-prefs.getBoolean("autoplay", true) ? t(15) : t(16),
-v -> {
-boolean cur = prefs.getBoolean("autoplay", true);
-prefs.edit().putBoolean("autoplay", !cur).apply();
-recreate();
-}));
-col.addView(settingRow("list", t(21),
-prefs.getBoolean("sortAsc", true) ? t(22) : t(23),
-v -> {
-boolean cur = prefs.getBoolean("sortAsc", true);
-prefs.edit().putBoolean("sortAsc", !cur).apply();
-sortAll();
-filter("");
-recreate();
-}));
-col.addView(settingRow("play", t(24),
-prefs.getBoolean("resume", true) ? t(15) : t(16),
-v -> {
-boolean cur = prefs.getBoolean("resume", true);
-prefs.edit().putBoolean("resume", !cur).apply();
-recreate();
-}));
-scroll.addView(col);
-root.addView(scroll);
-return root;
-}
-LinearLayout settingRow(String iconType, String name, String value,
-View.OnClickListener click) {
-LinearLayout row = new LinearLayout(this);
-row.setOrientation(LinearLayout.HORIZONTAL);
-row.setGravity(Gravity.CENTER_VERTICAL);
-row.setPadding(26, 22, 26, 22);
-row.setBackground(rounded(card(), 40));
-LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
-lp.setMargins(0, 9, 0, 9);
-row.setLayoutParams(lp);
-IconView ic = icon(iconType, 100);
-row.addView(ic);
-TextView tv = label(name, 17);
-LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1);
-tlp.setMargins(22, 0, 10, 0);
-tv.setLayoutParams(tlp);
-row.addView(tv);
-TextView val = label(value, 15);
-val.setTag(name);
-val.setAlpha(0.7f);
-row.addView(val);
-row.setOnClickListener(click);
-return row;
-}
-LinearLayout buildEq() {
-LinearLayout root = page();
-LinearLayout top = new LinearLayout(this);
-top.setGravity(Gravity.CENTER_VERTICAL);
-IconView backBtn = icon("back", 110);
-backBtn.setOnClickListener(v -> show(playerView));
-top.addView(backBtn);
-TextView title = label(t(3), 24);
-title.setTypeface(Typeface.DEFAULT_BOLD);
-top.addView(title);
-root.addView(top);
-TextView presetLabel = label(t(27), 16);
-presetLabel.setTypeface(Typeface.DEFAULT_BOLD);
-presetLabel.setPadding(10, 30, 10, 10);
-root.addView(presetLabel);
-LinearLayout presets = new LinearLayout(this);
-presets.setOrientation(LinearLayout.HORIZONTAL);
-String[] presetNames = {"Normal", "Bass", "Treble", "Vocal", "Dance"};
-for (int i = 0; i < presetNames.length; i++) {
-final int pr = i;
-Button b = new Button(this);
-b.setText(presetNames[i]);
-b.setAllCaps(false);
-b.setTextSize(13);
-b.setTextColor(fg());
-b.setBackground(rounded(card(), 50));
-LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
-lp.setMargins(6, 6, 6, 6);
-b.setLayoutParams(lp);
-b.setOnClickListener(v -> applyPreset(pr));
-presets.addView(b);
-}
-root.addView(presets);
-TextView manualLabel = label(t(28), 16);
-manualLabel.setTypeface(Typeface.DEFAULT_BOLD);
-manualLabel.setPadding(10, 30, 10, 10);
-root.addView(manualLabel);
-for (int i = 0; i < 5; i++) {
-LinearLayout row = new LinearLayout(this);
-row.setGravity(Gravity.CENTER_VERTICAL);
-TextView band = label((i + 1) + "", 14);
-band.setLayoutParams(new LinearLayout.LayoutParams(70, -2));
-row.addView(band);
-SeekBar sb = new SeekBar(this);
-sb.setMax(30);
-sb.setProgress(prefs.getInt("band" + i, 15));
-sb.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
-final int bandIndex = i;
-sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-public void onProgressChanged(SeekBar s, int prog, boolean user) {
-if (!user) return;
-prefs.edit().putInt("band" + bandIndex, prog).apply();
-applyBand(bandIndex, prog);
-}
-public void onStartTrackingTouch(SeekBar s) {}
-public void onStopTrackingTouch(SeekBar s) {}
-});
-row.addView(sb);
-root.addView(row);
-}
-TextView bassLabel = label(t(29), 16);
-bassLabel.setTypeface(Typeface.DEFAULT_BOLD);
-bassLabel.setPadding(10, 30, 10, 10);
-root.addView(bassLabel);
-SeekBar bassBar = new SeekBar(this);
-bassBar.setMax(1000);
-bassBar.setProgress(prefs.getInt("bass", 0));
-bassBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-public void onProgressChanged(SeekBar s, int prog, boolean user) {
-if (!user) return;
-prefs.edit().putInt("bass", prog).apply();
-try { if (bass != null) bass.setStrength((short) prog); }
-catch (Exception ignored) {}
-}
-public void onStartTrackingTouch(SeekBar s) {}
-public void onStopTrackingTouch(SeekBar s) {}
-});
-root.addView(bassBar);
-root.addView(spacer());
-Button reset = pillBtn(t(30));
-reset.setOnClickListener(v -> {
-for (int i = 0; i < 5; i++) {
-prefs.edit().putInt("band" + i, 15).apply();
-applyBand(i, 15);
-}
-prefs.edit().putInt("bass", 0).apply();
-try { if (bass != null) bass.setStrength((short) 0); }
-catch (Exception ignored) {}
-recreate();
-});
-root.addView(reset);
-return root;
-}
-void refreshEq() {}
-void initEq() {
-try {
-if (player() == null) return;
-int session = player().getAudioSessionId();
-if (eq == null) {
-eq = new Equalizer(0, session);
-eq.setEnabled(true);
-for (int i = 0; i < 5 && i < eq.getNumberOfBands(); i++)
-applyBand(i, prefs.getInt("band" + i, 15));
-}
-if (bass == null) {
-bass = new BassBoost(0, session);
-bass.setEnabled(true);
-bass.setStrength((short) prefs.getInt("bass", 0));
-}
-} catch (Exception ignored) {}
-}
-void applyBand(int band, int prog) {
-try {
-if (eq == null || band >= eq.getNumberOfBands()) return;
-short[] range = eq.getBandLevelRange();
-short level = (short) (range[0] + (range[1] - range[0]) * prog / 30);
-eq.setBandLevel((short) band, level);
-} catch (Exception ignored) {}
-}
-void applyPreset(int pr) {
-int[][] presets = {
-{15,15,15,15,15},
-{24,21,15,13,12},
-{12,13,15,21,24},
-{12,16,22,20,14},
-{22,19,14,18,21}
-};
-initEq();
-for (int i = 0; i < 5; i++) {
-prefs.edit().putInt("band" + i, presets[pr][i]).apply();
-applyBand(i, presets[pr][i]);
-}
-recreate();
-}
-void setPlaying(boolean playing) {
-playBtn.playing = playing;
-playBtn2.playing = playing;
-playBtn.invalidate();
-playBtn2.invalidate();
-}
-void toggle() {
-if (player() == null) {
-if (!uris.isEmpty()) playAt(0);
-return;
-}
-if (player().isPlaying()) {
-player().pause();
-setPlaying(false);
-} else {
-player().start();
-setPlaying(true);
-}
-PlaybackService.refreshNotification();
-}
-void playAt(int pos) {
-radioMode=false; playerFrom = mainView;
-PlaybackService.uris = new ArrayList<>(uris);
-PlaybackService.names = new ArrayList<>(names);
-PlaybackService.logos = new ArrayList<>();
-for (int i = 0; i < names.size(); i++) PlaybackService.logos.add("");
-int resumePos = 0;
-if (prefs.getBoolean("resume", true)
-&& uris.get(pos).toString().equals(prefs.getString("lastUri", "")))
-resumePos = prefs.getInt("lastPos", 0);
-PlaybackService.play(this, pos, resumePos);
-prefs.edit().putString("lastUri", uris.get(pos).toString()).apply();
-show(playerView);
-updatePlayerTools();
-handler.postDelayed(() -> { initEq(); syncFromService(); }, 1200);
-}
-void afterTrackChange() {
-handler.postDelayed(() -> { initEq(); syncFromService(); }, 800);
-}
-void skip(int dir) {
-try {
-if (player() == null) return;
-int amount = prefs.getInt("skip", 10) * 1000 * dir;
-int target = player().getCurrentPosition() + amount;
-if (target < 0) target = 0;
-if (player().getDuration() > 0 && target > player().getDuration())
-target = player().getDuration();
-player().seekTo(target);
-} catch (Exception ignored) {}
-}
-SeekBar.OnSeekBarChangeListener seekListener() {
-return new SeekBar.OnSeekBarChangeListener() {
-public void onProgressChanged(SeekBar s, int prog, boolean user) {
-if (user && player() != null) {
-try { player().seekTo(prog); } catch (Exception ignored) {}
-}
-}
-public void onStartTrackingTouch(SeekBar s) { seeking = true; }
-public void onStopTrackingTouch(SeekBar s) { seeking = false; }
-};
-}
-String fmt(int ms) {
-int sec = ms / 1000;
-return (sec / 60) + ":" + String.format("%02d", sec % 60);
-}
-void tick() {
-handler.postDelayed(() -> {
-try {
-if (player() != null && !seeking) {
-int dur = player().getDuration();
-int pos = player().getCurrentPosition();
-if (dur > 0) {
-seekBar.setMax(dur);
-seekBar2.setMax(dur);
-seekBar.setProgress(pos);
-seekBar2.setProgress(pos);
-String txt = fmt(pos) + " / " + fmt(dur);
-timeText.setText(txt);
-timeText2.setText(radioMode ? t(52) : txt);
-}
-setPlaying(player().isPlaying());
-if (current() >= 0 && current() < PlaybackService.names.size()) {
-nowText.setText(PlaybackService.names.get(current()));
-nowText2.setText(PlaybackService.names.get(current()));
-}
-if (!radioMode && player().isPlaying() && current() >= 0
-&& current() < PlaybackService.uris.size()) {
-prefs.edit()
-.putString("lastUri", PlaybackService.uris.get(current()).toString())
-.putInt("lastPos", pos)
-.apply();
-}
-}
-} catch (Exception ignored) {}
-tick();
-}, 500);
-}
-void showTimeInput() {
-try {
-if (radioMode || player() == null || player().getDuration() <= 0) return;
-EditText input = new EditText(this);
-input.setHint("1:30");
-input.setInputType(InputType.TYPE_CLASS_TEXT);
+LinearLayout buildYoutube(){
+LinearLayout root=page();
+root.addView(header(t(48),mainView));
+countryBtn=pillBtn(t(52)+": "+countryNames[
+prefs.getInt("radioCountry",1)]);
+countryBtn.setOnClickListener(v->{
 new AlertDialog.Builder(this)
-.setTitle(fmt(player().getCurrentPosition()) + " / "
-+ fmt(player().getDuration()))
-.setView(input)
-.setPositiveButton("OK", (d, w) -> {
-try {
-String s = input.getText().toString().trim();
-int target;
-if (s.contains(":")) {
-String[] parts = s.split(":");
-target = (Integer.parseInt(parts[0]) * 60
-+ Integer.parseInt(parts[1])) * 1000;
-} else target = Integer.parseInt(s) * 1000;
-if (target < 0) target = 0;
-if (target > player().getDuration())
-target = player().getDuration();
-player().seekTo(target);
-} catch (Exception ignored) {}
+.setTitle(t(52))
+.setItems(countryNames,(d,w)->{
+prefs.edit().putInt("radioCountry",w).apply();
+countryBtn.setText(t(52)+": "+countryNames[w]);
+loadRadio();
 })
-.setNegativeButton(t(8), null)
 .show();
-} catch (Exception ignored) {}
-}
-void cycleSpeed() {
-float[] speeds = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f};
-float cur = prefs.getFloat("speed", 1f);
-int idx = 2;
-for (int i = 0; i < speeds.length; i++)
-if (speeds[i] == cur) idx = i;
-float next = speeds[(idx + 1) % speeds.length];
-prefs.edit().putFloat("speed", next).apply();
-try {
-if (player() != null && Build.VERSION.SDK_INT >= 23)
-player().setPlaybackParams(player().getPlaybackParams().setSpeed(next));
-} catch (Exception ignored) {}
-updatePlayerTools();
-if (settingsView.getVisibility() == View.VISIBLE) recreate();
-}
-void cycleRepeat() {
-int next = (prefs.getInt("repeat", 1) + 1) % 3;
-prefs.edit().putInt("repeat", next).apply();
-updatePlayerTools();
-if (settingsView.getVisibility() == View.VISIBLE) recreate();
-}
-void cycleSkip() {
-int[] values = {5, 10, 15, 30, 60};
-int cur = prefs.getInt("skip", 10);
-int idx = 1;
-for (int i = 0; i < values.length; i++)
-if (values[i] == cur) idx = i;
-prefs.edit().putInt("skip", values[(idx + 1) % values.length]).apply();
-recreate();
-}
-void cycleSleep() {
-int[] values = {0, 5, 10, 15, 30, 45, 60, 90};
-int cur = prefs.getInt("sleep", 0);
-int idx = 0;
-for (int i = 0; i < values.length; i++)
-if (values[i] == cur) idx = i;
-int next = values[(idx + 1) % values.length];
-prefs.edit().putInt("sleep", next).apply();
-if (sleepRunnable != null) handler.removeCallbacks(sleepRunnable);
-if (next > 0) {
-sleepRunnable = () -> {
-try {
-if (player() != null && player().isPlaying()) {
-player().pause();
-setPlaying(false);
-}
-} catch (Exception ignored) {}
-prefs.edit().putInt("sleep", 0).apply();
-updatePlayerTools();
-};
-handler.postDelayed(sleepRunnable, next * 60L * 1000L);
-}
-updatePlayerTools();
-if (settingsView.getVisibility() == View.VISIBLE) recreate();
-}
-void updatePlayerTools() {
-if(toolsRow!=null)toolsRow.setVisibility(radioMode?View.GONE:View.VISIBLE);
-if(seekBar2!=null)seekBar2.setVisibility(radioMode?View.GONE:View.VISIBLE);
-if(timeText2!=null&&radioMode)timeText2.setText(t(52));
-float speed = prefs.getFloat("speed", 1f);
-setToolState(speedBox, t(9) + ": " + speed + "x", speed != 1f);
-int repeat = prefs.getInt("repeat", 1);
-setToolState(repeatBox, t(10) + ": "
-+ new String[]{t(11), t(12), t(13)}[repeat], repeat != 1);
-int sleep = prefs.getInt("sleep", 0);
-setToolState(sleepBox, sleep == 0 ? t(19).split(" ")[0]
-: sleep + " " + t(20), sleep != 0);
-}
-boolean isFav(Uri uri) {
-return prefs.getStringSet("favs", new HashSet<>())
-.contains(uri.toString());
-}
-void toggleFav(Uri uri) {
-HashSet<String> favs = new HashSet<>(
-prefs.getStringSet("favs", new HashSet<>()));
-if (favs.contains(uri.toString())) favs.remove(uri.toString());
-else favs.add(uri.toString());
-prefs.edit().putStringSet("favs", favs).apply();
-filter("");
-}
-ArrayList<String> listNames() {
-ArrayList<String> out = new ArrayList<>(
-prefs.getStringSet("listNames", new HashSet<>()));
-Collections.sort(out);
-return out;
-}
-void showLists() {
-ArrayList<String> lists = listNames();
-String[] items = new String[lists.size() + 2];
-items[0] = t(48);
-items[1] = t(44);
-for (int i = 0; i < lists.size(); i++) items[i + 2] = lists.get(i);
-new AlertDialog.Builder(this)
-.setTitle(t(43))
-.setItems(items, (d, w) -> {
-if (w == 0) {
-curList = null; favOnly = false; filter("");
-} else if (w == 1) {
-EditText input = new EditText(this);
-input.setHint(t(47));
-new AlertDialog.Builder(this)
-.setTitle(t(44))
-.setView(input)
-.setPositiveButton("OK", (d2, w2) -> {
-String name = input.getText().toString().trim();
-if (!name.isEmpty()) {
-HashSet<String> set = new HashSet<>(
-prefs.getStringSet("listNames", new HashSet<>()));
-set.add(name);
-prefs.edit().putStringSet("listNames", set).apply();
-}
-})
-.setNegativeButton(t(8), null)
-.show();
-} else {
-curList = lists.get(w - 2);
-favOnly = false;
-filter("");
-}
-}).show();
-}
-void addSelectedToList() {
-ArrayList<String> lists = listNames();
-if (lists.isEmpty()) {
-Toast.makeText(this, t(44), Toast.LENGTH_SHORT).show();
-return;
-}
-new AlertDialog.Builder(this)
-.setTitle(t(45))
-.setItems(lists.toArray(new String[0]), (d, w) -> {
-String name = lists.get(w);
-HashSet<String> set = new HashSet<>(
-prefs.getStringSet("list_" + name, new HashSet<>()));
-set.addAll(selected);
-prefs.edit().putStringSet("list_" + name, set).apply();
-selected.clear();
-selectMode = false;
-adapter.notifyDataSetChanged();
-}).show();
-}
-void filter(String q) {
-uris.clear();
-names.clear();
-Set<String> favs = prefs.getStringSet("favs", new HashSet<>());
-Set<String> inList = curList == null ? null
-: prefs.getStringSet("list_" + curList, new HashSet<>());
-String query = q.toLowerCase();
-for (int i = 0; i < allUris.size(); i++) {
-String key = allUris.get(i).toString();
-if (favOnly && !favs.contains(key)) continue;
-if (inList != null && !inList.contains(key)) continue;
-if (!query.isEmpty()
-&& !allNames.get(i).toLowerCase().contains(query)) continue;
-uris.add(allUris.get(i));
-names.add(allNames.get(i));
-}
-if (adapter != null) adapter.notifyDataSetChanged();
-if (folderText != null && !allNames.isEmpty())
-folderText.setText(names.size() + " " + t(26));
-}
-void sortAll() {
-ArrayList<Integer> order = new ArrayList<>();
-for (int i = 0; i < allNames.size(); i++) order.add(i);
-boolean asc = prefs.getBoolean("sortAsc", true);
-Collections.sort(order, (a, b) -> asc
-? allNames.get(a).compareToIgnoreCase(allNames.get(b))
-: allNames.get(b).compareToIgnoreCase(allNames.get(a)));
-ArrayList<Uri> sortedUris = new ArrayList<>();
-ArrayList<String> sortedNames = new ArrayList<>();
-for (int i : order) {
-sortedUris.add(allUris.get(i));
-sortedNames.add(allNames.get(i));
-}
-allUris = sortedUris;
-allNames = sortedNames;
-}
-void showSource() {
-ArrayList<String> sources = new ArrayList<>(
-prefs.getStringSet("sources", new HashSet<>()));
-String[] items = new String[sources.size() + 1];
-items[0] = t(41);
-for (int i = 0; i < sources.size(); i++) {
-Uri u = Uri.parse(sources.get(i));
-String name = u.getLastPathSegment();
-items[i + 1] = name == null ? sources.get(i) : name;
-}
-new AlertDialog.Builder(this)
-.setTitle(t(33))
-.setItems(items, (d, w) -> {
-if (w == 0) pickFolder();
-else loadFolder(Uri.parse(sources.get(w - 1)));
-}).show();
-}
-void pickFolder() {
-Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-| Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-startActivityForResult(intent, 1);
-}
-void loadSources() {
-ArrayList<String> sources = new ArrayList<>(
-prefs.getStringSet("sources", new HashSet<>()));
-if (!sources.isEmpty()) loadFolder(Uri.parse(sources.get(0)));
-}
-void loadFolder(Uri treeUri) {
-new Thread(() -> {
-ArrayList<Uri> foundUris = new ArrayList<>();
-ArrayList<String> foundNames = new ArrayList<>();
-try {
-String docId = DocumentsContract.getTreeDocumentId(treeUri);
-scanFolder(treeUri, docId, foundUris, foundNames);
-} catch (Exception ignored) {}
-runOnUiThread(() -> {
-allUris = foundUris;
-allNames = foundNames;
-sortAll();
-filter("");
-if (folderText != null)
-folderText.setText(allNames.size() + " " + t(26));
 });
+root.addView(countryBtn);
+EditText search=new EditText(this);
+search.setHint(t(49));
+search.setTextColor(fg());
+search.setHintTextColor(fg());
+search.setBackground(rounded(card(),40));
+search.setPadding(36,26,36,26);
+search.setOnEditorActionListener((v,a,e)->{
+loadRadioSearch(search.getText().toString().trim());
+return true;
+});
+root.addView(search);
+radioStatus=label("",15);
+root.addView(radioStatus);
+radioAdapter=new ArrayAdapter<String>(this,
+android.R.layout.simple_list_item_1,radioNames){
+@Override public View getView(int pos,View cv,ViewGroup parent){
+TextView tv=(TextView)super.getView(pos,cv,parent);
+tv.setTextColor(fg());
+tv.setTextSize(textSize(17));
+tv.setPadding(30,34,30,34);
+tv.setSingleLine(true);
+tv.setEllipsize(TextUtils.TruncateAt.END);
+return tv;
+}
+};
+ListView list=new ListView(this);
+list.setAdapter(radioAdapter);
+list.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+list.setOnItemClickListener((p,v,pos,id)->playRadio(pos));
+root.addView(list);
+return root;
+}
+void loadRadio(){
+int ci=prefs.getInt("radioCountry",1);
+String code=countryCodes[ci];
+String url=code.isEmpty()
+?"https://de1.api.radio-browser.info/json/stations/topvote/100"
+:"https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/"
++code+"?order=clickcount&reverse=true&limit=100";
+fetchRadio(url);
+}
+void loadRadioSearch(String q){
+if(q.isEmpty()){loadRadio();return;}
+try{
+fetchRadio("https://de1.api.radio-browser.info/json/stations/search?name="
++URLEncoder.encode(q,"UTF-8")+"&limit=100&order=clickcount&reverse=true");
+}catch(Exception ignored){}
+}
+void fetchRadio(String url){
+radioStatus.setText(t(36));
+new Thread(()->{
+try{
+HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
+con.setRequestProperty("User-Agent","Sawtiyati/1.0");
+con.setConnectTimeout(10000);
+con.setReadTimeout(10000);
+BufferedReader br=new BufferedReader(
+new InputStreamReader(con.getInputStream()));
+StringBuilder sb=new StringBuilder();
+String line;
+while((line=br.readLine())!=null)sb.append(line);
+JSONArray arr=new JSONArray(sb.toString());
+ArrayList<String> n=new ArrayList<>(),u=new ArrayList<>(),l=new ArrayList<>();
+for(int i=0;i<arr.length();i++){
+JSONObject o=arr.getJSONObject(i);
+String stream=o.optString("url_resolved","");
+if(stream.isEmpty())stream=o.optString("url","");
+if(stream.isEmpty())continue;
+n.add(o.optString("name","Radio").trim());
+u.add(stream);
+l.add(o.optString("favicon",""));
+}
+handler.post(()->{
+radioNames.clear();radioNames.addAll(n);
+radioUrls.clear();radioUrls.addAll(u);
+radioLogos.clear();radioLogos.addAll(l);
+radioAdapter.notifyDataSetChanged();
+radioStatus.setText(n.isEmpty()?t(37):n.size()+" • "+t(51));
+});
+}catch(Exception e){
+handler.post(()->radioStatus.setText(t(37)));
+}
 }).start();
 }
-void scanFolder(Uri treeUri, String parentId,
-ArrayList<Uri> foundUris, ArrayList<String> foundNames) {
-Uri childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(
-treeUri, parentId);
-Cursor cursor = null;
-try {
-cursor = getContentResolver().query(childrenUri,
-new String[]{
-DocumentsContract.Document.COLUMN_DOCUMENT_ID,
-DocumentsContract.Document.COLUMN_DISPLAY_NAME,
-DocumentsContract.Document.COLUMN_MIME_TYPE
-}, null, null, null);
-if (cursor == null) return;
-while (cursor.moveToNext()) {
-String docId = cursor.getString(0);
-String name = cursor.getString(1);
-String mime = cursor.getString(2);
-if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
-scanFolder(treeUri, docId, foundUris, foundNames);
-} else if (mime != null && mime.startsWith("audio/")
-|| isAudioName(name)) {
-Uri docUri = DocumentsContract.buildDocumentUriUsingTree(
-treeUri, docId);
-foundUris.add(docUri);
-foundNames.add(name == null ? "Audio" : stripExt(name));
-}
-}
-} catch (Exception ignored) {
-} finally {
-if (cursor != null) cursor.close();
-}
-}
-boolean isAudioName(String name) {
-if (name == null) return false;
-String n = name.toLowerCase();
-return n.endsWith(".mp3") || n.endsWith(".m4a") || n.endsWith(".aac")
-|| n.endsWith(".ogg") || n.endsWith(".opus") || n.endsWith(".wav")
-|| n.endsWith(".flac") || n.endsWith(".amr") || n.endsWith(".3gp");
-}
-String stripExt(String name) {
-int dot = name.lastIndexOf('.');
-return dot > 0 ? name.substring(0, dot) : name;
-}
-String fetch(String url) throws Exception {
-HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-con.setConnectTimeout(12000);
-con.setReadTimeout(12000);
-con.setRequestProperty("User-Agent", "Sawtiyati/1.0");
-BufferedReader br = new BufferedReader(
-new InputStreamReader(con.getInputStream(), "UTF-8"));
-StringBuilder sb = new StringBuilder();
-String line;
-while ((line = br.readLine()) != null) sb.append(line);
-br.close();
-return sb.toString();
-}
-@Override protected void onActivityResult(int request, int result, Intent data) {
-super.onActivityResult(request, result, data);
-if (request == 1 && result == RESULT_OK && data != null
-&& data.getData() != null) {
-Uri treeUri = data.getData();
-try {
-getContentResolver().takePersistableUriPermission(treeUri,
-Intent.FLAG_GRANT_READ_URI_PERMISSION);
-} catch (Exception ignored) {}
-HashSet<String> sources = new HashSet<>(
-prefs.getStringSet("sources", new HashSet<>()));
-sources.add(treeUri.toString());
-prefs.edit().putStringSet("sources", sources).apply();
-loadFolder(treeUri);
-}
-}
-@Override public void onBackPressed() {
-if (playerView.getVisibility() == View.VISIBLE) {
-show(playerFrom != null ? playerFrom : mainView);
-} else if (libraryView.getVisibility() == View.VISIBLE
-|| youtubeView.getVisibility() == View.VISIBLE
-|| settingsView.getVisibility() == View.VISIBLE
-|| themeView.getVisibility() == View.VISIBLE
-|| langView.getVisibility() == View.VISIBLE) {
-show(mainView);
-} else if (eqView.getVisibility() == View.VISIBLE) {
+void playRadio(int pos){
+radioMode=true;
+playerFrom=youtubeView;
+ArrayList<Uri> ru=new ArrayList<>();
+for(String s:radioUrls)ru.add(Uri.parse(s));
+PlaybackService.uris=ru;
+PlaybackService.names=new ArrayList<>(radioNames);
+PlaybackService.logos=new ArrayList<>(radioLogos);
+nowText.setText(radioNames.get(pos));
+nowText2.setText(radioNames.get(pos));
+updatePlayerTools();
+PlaybackService.play(this,pos,0);
 show(playerView);
-} else {
-super.onBackPressed();
 }
+LinearLayout buildLibrary(){
+LinearLayout root=page();
+root.addView(header(t(34),mainView));
+EditText search=new EditText(this);
+search.setHint(t(35));
+search.setTextColor(fg());
+search.setHintTextColor(fg());
+search.setBackground(rounded(card(),40));
+search.setPadding(36,26,36,26);
+search.setOnEditorActionListener((v,a,e)->{
+searchLibrary(search.getText().toString().trim());
+return true;
+});
+root.addView(search);
+libStatus=label(t(40),15);
+root.addView(libStatus);
+libAdapter=new ArrayAdapter<String>(this,
+android.R.layout.simple_list_item_1,libTitles){
+@Override public View getView(int pos,View cv,ViewGroup parent){
+TextView tv=(TextView)super.getView(pos,cv,parent);
+tv.setTextColor(fg());
+tv.setTextSize(textSize(16));
+tv.setPadding(30,32,30,32);
+return tv;
+}
+};
+ListView list=new ListView(this);
+list.setAdapter(libAdapter);
+list.setLayoutParams(new LinearLayout.LayoutParams(-1,0,1));
+list.setOnItemClickListener((p,v,pos,id)->playLibrary(pos));
+list.setOnItemLongClickListener((p,v,pos,id)->{
+downloadLibrary(pos);
+return true;
+});
+root.addView(list);
+return root;
+}
+void searchLibrary(String q){
+if(q.isEmpty())return;
+libStatus.setText(t(36));
+new Thread(()->{
+try{
+String url="https://archive.org/advancedsearch.php?q="
++URLEncoder.encode(q+" AND mediatype:audio","UTF-8")
++"&fl[]=identifier&fl[]=title&rows=50&output=json";
+HttpURLConnection con=(HttpURLConnection)new URL(url).openConnection();
+con.setRequestProperty("User-Agent","Sawtiyati/1.0");
+BufferedReader br=new BufferedReader(
+new InputStreamReader(con.getInputStream()));
+StringBuilder sb=new StringBuilder();
+String line;
+while((line=br.readLine())!=null)sb.append(line);
+JSONArray docs=new JSONObject(sb.toString())
+.getJSONObject("response").getJSONArray("docs");
+ArrayList<String> titles=new ArrayList<>(),ids=new ArrayList<>();
+for(int i=0;i<docs.length();i++){
+JSONObject o=docs.getJSONObject(i);
+titles.add(o.optString("title",""));
+ids.add(o.optString("identifier",""));
+}
+handler.post(()->{
+libTitles.clear();libTitles.addAll(titles);
+libIds.clear();libIds.addAll(ids);
+libAdapter.notifyDataSetChanged();
+libStatus.setText(titles.isEmpty()?t(37):t(40));
+});
+}catch(Exception e){
+handler.post(()->libStatus.setText(t(37)));
+}
+}).start();
+}
+void resolveLibrary(int pos,java.util.function.Consumer<String> done){
+libStatus.setText(t(38));
+new Thread(()->{
+try{
+String id=libIds.get(pos);
+HttpURLConnection con=(HttpURLConnection)
+new URL("https://archive.org/metadata/"+id).openConnection();
+con.setRequestProperty("User-Agent","Sawtiyati/1.0");
+BufferedReader br=new BufferedReader(
+new InputStreamReader(con.getInputStream()));
+StringBuilder sb=new StringBuilder();
+String line;
+while((line=br.readLine())!=null)sb.append(line);
+JSONArray files=new JSONObject(sb.toString()).getJSONArray("files");
+String best="";
+for(int i=0;i<files.length();i++){
+String name=files.getJSONObject(i).optString("name","");
+String low=name.toLowerCase();
+if(low.endsWith(".mp3")||low.endsWith(".ogg")
+||low.endsWith(".m4a")){
+best="https://archive.org/download/"+id+"/"
++URLEncoder.encode(name,"UTF-8").replace("+","%20");
+if(low.endsWith(".mp3"))break;
+}
+}
+final String result=best;
+handler.post(()->done.accept(result));
+}catch(Exception e){
+handler.post(()->done.accept(""));
+}
+}).start();
+}
+void playLibrary(int pos){
+resolveLibrary(pos,url->{
+if(url.isEmpty()){libStatus.setText(t(37));return;}
+radioMode=false;
+playerFrom=libraryView;
+PlaybackService.uris=new ArrayList<>(
+Collections.singletonList(Uri.parse(url)));
+PlaybackService.names=new ArrayList<>(
+Collections.singletonList(libTitles.get(pos)));
+PlaybackService.logos=new ArrayList<>();
+nowText.setText(libTitles.get(pos));
+nowText2.setText(libTitles.get(pos));
+updatePlayerTools();
+PlaybackService.play(this,0,0);
+show(playerView);
+});
+}
+void downloadLibrary(int pos){
+resolveLibrary(pos,url->{
+if(url.isEmpty()){libStatus.setText(t(37));return;}
+try{
+DownloadManager.Request req=new DownloadManager.Request(Uri.parse(url));
+req.setTitle(libTitles.get(pos));
+req.setNotificationVisibility(
+DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+req.setDestinationInExternalPublicDir(
+Environment.DIRECTORY_DOWNLOADS,libTitles.get(pos)+".mp3");
+((DownloadManager)getSystemService(DOWNLOAD_SERVICE)).enqueue(req);
+libStatus.setText(t(39));
+}catch(Exception ignored){}
+});
+}
+@Override public void onBackPressed(){
+if(playerView.getVisibility()==View.VISIBLE)
+show(playerFrom==null?mainView:playerFrom);
+else if(settingsView.getVisibility()==View.VISIBLE
+||eqView.getVisibility()==View.VISIBLE
+||themeView.getVisibility()==View.VISIBLE
+||langView.getVisibility()==View.VISIBLE
+||youtubeView.getVisibility()==View.VISIBLE
+||libraryView.getVisibility()==View.VISIBLE)
+show(mainView);
+else if(selectMode){
+selectMode=false;
+selected.clear();
+adapter.notifyDataSetChanged();
+}
+else super.onBackPressed();
 }
 }
