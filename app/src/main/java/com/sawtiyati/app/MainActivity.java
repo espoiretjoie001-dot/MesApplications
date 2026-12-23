@@ -1538,7 +1538,7 @@ setPlaying(true);
 PlaybackService.refreshNotification();
 }
 void playAt(int pos) {
-radioMode=false;
+radioMode=false; playerFrom = mainView;
 PlaybackService.uris = new ArrayList<>(uris);
 PlaybackService.names = new ArrayList<>(names);
 PlaybackService.logos = new ArrayList<>();
